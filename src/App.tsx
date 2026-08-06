@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react'
 
 import { Route, Routes } from 'react-router'
+import { HomePage } from './pages/HomePage'
 import { ProtectedAdminRoute } from './components/admin/ProtectedAdminRoute'
 import { AdminRouteSeo } from './components/admin/AdminRouteSeo'
 
@@ -11,7 +12,6 @@ const AdminOrders = lazy(() => import('./pages/admin/AdminOrders').then(m => ({ 
 const AdminCatalogImports = lazy(() => import('./pages/admin/AdminCatalogImports').then(m => ({ default: m.AdminCatalogImports })))
 const AdminProductEdit = lazy(() => import('./pages/admin/AdminProductEdit').then(m => ({ default: m.AdminProductEdit })))
 const AdminProductCreate = lazy(() => import('./pages/admin/AdminProductCreate').then(m => ({ default: m.AdminProductCreate })))
-const HomePage = lazy(() => import('./pages/HomePage').then(m => ({ default: m.HomePage })))
 const CatalogPage = lazy(() => import('./pages/CatalogPage').then(m => ({ default: m.CatalogPage })))
 const CartPage = lazy(() => import('./pages/CartPage').then(m => ({ default: m.CartPage })))
 
