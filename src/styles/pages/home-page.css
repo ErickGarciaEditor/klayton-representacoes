@@ -94,8 +94,15 @@
 }
 
 .home-categories-v2__grid a:hover {
-  background: var(--ds-color-ink);
-  color: var(--ds-color-white);
+  background: transparent;
+  color: var(--ds-color-ink);
+}
+
+.home-categories-v2__grid a:focus-visible {
+  position: relative;
+  z-index: 1;
+  outline: 3px solid var(--ds-color-accent);
+  outline-offset: -3px;
 }
 
 .home-categories-v2__number {

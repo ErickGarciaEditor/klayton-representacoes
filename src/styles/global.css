@@ -4991,10 +4991,6 @@ h1 {
     min-height: 4.25rem;
   }
 
-  .public-header__cart > span:first-child {
-    display: none;
-  }
-
   .public-header__actions {
     gap: var(--ds-space-2);
   }

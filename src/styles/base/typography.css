@@ -2,3 +2,115 @@
    Base — tipografia
    Escala, headings, textos e labels compartilhados.
    ========================================================= */
+
+/* ORPHAN-PROTECTION-START */
+
+/*
+ * Proteção global contra palavras cortadas e linhas órfãs.
+ * Títulos usam balanceamento; textos corridos usam pretty.
+ */
+
+:where(
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6,
+  .ds-heading,
+  .compact-hero__title,
+  .home-section-heading h2,
+  .home-service-v2 h2,
+  .home-contact-v2__content h2,
+  .catalog-page-v2__intro h1,
+  .admin-shell-v2__page-header h1
+) {
+  max-inline-size: 100%;
+  overflow-wrap: normal;
+  word-break: normal;
+  white-space: normal;
+  -webkit-hyphens: none;
+  hyphens: none;
+  text-wrap: balance;
+}
+
+:where(
+  p,
+  li,
+  dd,
+  blockquote,
+  .ds-copy,
+  .compact-hero__description,
+  .home-contact-v2__content > p,
+  .catalog-page-v2__intro p,
+  .admin-shell-v2__page-header > div > span
+) {
+  overflow-wrap: break-word;
+  word-break: normal;
+  white-space: normal;
+  -webkit-hyphens: none;
+  hyphens: none;
+  text-wrap: pretty;
+}
+
+/*
+ * Remove limites estreitos em "ch" que estavam forçando
+ * palavras isoladas principalmente em celular e tablet.
+ */
+
+@media (max-width: 920px) {
+  :where(
+    .compact-hero__title,
+    .home-section-heading h2,
+    .home-service-v2 h2,
+    .home-contact-v2__content h2,
+    .catalog-page-v2__intro h1,
+    .admin-shell-v2__page-header h1
+  ) {
+    max-width: min(100%, 18ch);
+  }
+}
+
+@media (max-width: 620px) {
+  .compact-hero__title {
+    max-width: 12ch;
+    font-size: clamp(2.65rem, 11.5vw, 3.65rem);
+    line-height: 1;
+    letter-spacing: -0.055em;
+  }
+
+  .home-section-heading h2,
+  .home-service-v2 h2,
+  .catalog-page-v2__intro h1 {
+    max-width: 15ch;
+    font-size: clamp(2rem, 9vw, 3rem);
+    line-height: 1.04;
+    letter-spacing: -0.045em;
+  }
+
+  .home-contact-v2__content h2 {
+    max-width: 12ch;
+    font-size: clamp(2.6rem, 11vw, 3.7rem);
+    line-height: 0.98;
+  }
+
+  .compact-hero__description,
+  .home-contact-v2__content > p,
+  .catalog-page-v2__intro p:last-child {
+    max-width: 34rem;
+    font-size: 1rem;
+    line-height: 1.65;
+  }
+}
+
+@media (max-width: 380px) {
+  .compact-hero__title {
+    font-size: clamp(2.4rem, 11vw, 3rem);
+  }
+
+  .home-contact-v2__content h2 {
+    font-size: clamp(2.35rem, 11vw, 3.1rem);
+  }
+}
+
+/* ORPHAN-PROTECTION-END */
