@@ -74,7 +74,32 @@ export function SiteHeader() {
             }`}
             onClick={closeMenu}
           >
-            <span>Sacola</span>
+            <svg
+              className="public-header__cart-icon"
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+            >
+              <path
+                d="M6.5 8.5h11l1 11h-13l1-11Z"
+                fill="none"
+                stroke="currentColor"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth="1.8"
+              />
+
+              <path
+                d="M9 9V6.75a3 3 0 0 1 6 0V9"
+                fill="none"
+                stroke="currentColor"
+                strokeLinecap="round"
+                strokeWidth="1.8"
+              />
+            </svg>
+
+            <span className="public-header__cart-label">
+              Sacola
+            </span>
 
             <span
               className="public-header__cart-count"

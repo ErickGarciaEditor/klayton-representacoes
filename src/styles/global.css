@@ -5071,3 +5071,68 @@ h1 {
     transition: none;
   }
 }
+
+/* =========================================================
+   Header — sacola com ícone e contador
+   ========================================================= */
+
+.public-header__cart {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.75rem;
+  color: var(--ds-color-ink);
+}
+
+.public-header__cart-icon {
+  flex: 0 0 auto;
+  width: 1.45rem;
+  height: 1.45rem;
+  color: currentColor;
+}
+
+.public-header__cart-label {
+  color: currentColor;
+  font-size: var(--ds-font-size-sm);
+  font-weight: var(--ds-font-weight-semibold);
+}
+
+.public-header__cart-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.25rem;
+  height: auto;
+  border-radius: 0;
+  background: transparent;
+  padding: 0;
+  color: currentColor;
+  font-size: var(--ds-font-size-xs);
+  font-weight: var(--ds-font-weight-bold);
+  line-height: 1;
+}
+
+.public-header__cart:hover {
+  color: var(--ds-color-primary);
+}
+
+@media (max-width: 920px) {
+  .public-header__cart-label {
+    display: none;
+  }
+
+  .public-header__cart {
+    gap: 0.25rem;
+  }
+}
+
+@media (max-width: 420px) {
+  .public-header__cart-icon {
+    width: 1.4rem;
+    height: 1.4rem;
+  }
+
+  .public-header__cart-count {
+    min-width: 1rem;
+  }
+}

@@ -20,7 +20,7 @@ function App() {
     <>
       <AdminRouteSeo />
 
-      <Suspense fallback={<div style={{padding:'40px'}}>Carregando...</div>}>
+      <Suspense fallback={null}>
 <Routes>
       <Route path="/" element={<HomePage />} />
       <Route path="/catalogo" element={<CatalogPage />} />
