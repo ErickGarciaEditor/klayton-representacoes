@@ -1,6 +1,7 @@
 import { Seo } from '../components/Seo'
 import { SiteHeader } from '../components/layout/SiteHeader'
 import { HeroSection } from '../sections/HeroSection'
+import { BrandsSection } from '../sections/BrandsSection'
 
 export function HomePage() {
   return (
@@ -35,19 +36,14 @@ export function HomePage() {
           </div>
         </section>
 
-        <section className="placeholder-section" id="marcas">
-          <div className="container">
-            <p className="eyebrow">Linhas disponíveis</p>
-            <h2>Marcas e produtos representados.</h2>
-          </div>
-        </section>
+        <BrandsSection />
 
         <section className="placeholder-section" id="sobre">
           <div className="container">
-            <p className="eyebrow">Atendimento regional</p>
+            <p className="eyebrow">Atendimento comercial</p>
 
             <h2>
-              Contato próximo para facilitar a reposição da sua loja.
+              Atendimento para lojistas em todo o Norte do Paraná, com catálogo atualizado e solicitação de pedidos diretamente pelo WhatsApp.
             </h2>
           </div>
         </section>
