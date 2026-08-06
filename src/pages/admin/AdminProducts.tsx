@@ -4,6 +4,8 @@ import {
   type ChangeEvent,
 } from 'react'
 import { Link } from 'react-router'
+import { AdminShell } from '../../components/admin/AdminShell'
+import { AdminProductsToolbar } from '../../components/admin/products/AdminProductsToolbar'
 import { getSaleUnitLabel } from '../../lib/catalog'
 import {
   archiveAdminProduct,
@@ -15,7 +17,6 @@ import {
   type AdminProductStatus,
 } from '../../services/adminProducts'
 import type { Product } from '../../types/catalog'
-import { useAuth } from '../../auth/useAuth'
 
 type LoadingState = 'loading' | 'success' | 'error'
 
@@ -42,8 +43,6 @@ function formatPrice(product: AdminProductListItem): string {
 }
 
 export function AdminProducts() {
-  const { user, signOut } = useAuth()
-
   const [products, setProducts] =
     useState<AdminProductListItem[]>([])
   const [status, setStatus] =
@@ -332,116 +331,28 @@ export function AdminProducts() {
   }
 
   return (
-    <main className="admin-dashboard">
-      <header className="admin-dashboard__header">
-        <div>
-          <p className="eyebrow">Klayton Representações</p>
-          <h1>Gestão de produtos</h1>
-          <p>{user?.email}</p>
-        </div>
-
-        <button
-          className="button button--primary"
-          type="button"
-          onClick={() => void signOut()}
+    <AdminShell
+      eyebrow="Catálogo"
+      title="Produtos"
+      description="Pesquise, publique e organize os produtos disponíveis no site."
+      action={
+        <Link
+          className="ds-button ds-button--primary"
+          to="/admin/produtos/novo"
         >
-          Sair
-        </button>
-      </header>
+          Novo produto
+        </Link>
+      }
+    >
 
-      <div className="admin-dashboard__layout">
-        <aside className="admin-sidebar">
-          <nav aria-label="Navegação administrativa">
-            <Link
-              className="admin-sidebar__link"
-              to="/admin/dashboard"
-            >
-              Visão geral
-            </Link>
-
-            <Link
-              className="admin-sidebar__link admin-sidebar__link--active"
-              to="/admin/produtos"
-            >
-              Produtos
-            </Link>
-
-            <Link
-              className="admin-sidebar__link"
-              to="/admin/produtos/novo"
-            >
-              Novo produto
-            </Link>
-
-            <Link
-              className="admin-sidebar__link"
-              to="/admin/importacoes"
-            >
-              Importar catálogo
-            </Link>
-
-            <Link
-              className="admin-sidebar__link"
-              to="/admin/pedidos"
-            >
-              Pedidos
-            </Link>
-          </nav>
-
-        </aside>
-
-        <section className="admin-dashboard__content">
-          <header className="admin-products__heading">
-            <div>
-              <p className="eyebrow">Catálogo</p>
-              <h2>Produtos cadastrados</h2>
-              <p>
-                Pesquise, confira e controle o que aparece no site.
-              </p>
-            </div>
-
-            <Link
-              className="button button--primary"
-              to="/admin/produtos/novo"
-            >
-              Novo produto
-            </Link>
-          </header>
-
-          <div className="admin-products__toolbar">
-            <div className="admin-products__search">
-              <label htmlFor="admin-product-search">
-                Buscar produto
-              </label>
-
-              <input
-                id="admin-product-search"
-                type="search"
-                placeholder="Nome ou referência/SKU"
-                value={searchInput}
-                onChange={(event) =>
-                  setSearchInput(event.target.value)
-                }
-              />
-            </div>
-
-            <div className="admin-products__filter">
-              <label htmlFor="admin-publication-filter">
-                Publicação
-              </label>
-
-              <select
-                id="admin-publication-filter"
-                value={publicationFilter}
-                onChange={handlePublicationFilter}
-              >
-                <option value="all">Todos ativos</option>
-                <option value="published">Publicados</option>
-                <option value="draft">Não publicados</option>
-                <option value="archived">Arquivados</option>
-              </select>
-            </div>
-          </div>
+      <AdminProductsToolbar
+        searchValue={searchInput}
+        publicationFilter={publicationFilter}
+        onSearchChange={setSearchInput}
+        onPublicationFilterChange={
+          handlePublicationFilter
+        }
+      />
 
           {selectedProductIds.size > 0 && (
             <div
@@ -712,8 +623,6 @@ export function AdminProducts() {
               Próxima página
             </button>
           </nav>
-        </section>
-      </div>
-    </main>
+    </AdminShell>
   )
 }

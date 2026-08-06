@@ -453,3 +453,69 @@
     gap: var(--ds-space-4);
   }
 }
+
+/* =========================================================
+   Footer público — refinamento
+   ========================================================= */
+
+.site-footer-v2__main {
+  padding-block:
+    var(--ds-space-10)
+    var(--ds-space-8);
+}
+
+.site-footer-v2__brand p {
+  max-width: 25rem;
+}
+
+.site-footer-v2 nav {
+  align-items: center;
+}
+
+.site-footer-v2 nav a {
+  position: relative;
+  padding-block: var(--ds-space-2);
+}
+
+.site-footer-v2 nav a::after {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 1px;
+  background: currentColor;
+  content: "";
+  opacity: 0;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition:
+    opacity var(--ds-transition-fast),
+    transform var(--ds-transition-fast);
+}
+
+.site-footer-v2 nav a:hover::after {
+  opacity: 1;
+  transform: scaleX(1);
+}
+
+.site-footer-v2__bottom {
+  padding-block: var(--ds-space-4);
+}
+
+@media (max-width: 580px) {
+  .site-footer-v2__main {
+    padding-block:
+      var(--ds-space-8)
+      var(--ds-space-6);
+  }
+
+  .site-footer-v2__bottom {
+    gap: var(--ds-space-2);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-footer-v2 nav a::after {
+    transition: none;
+  }
+}

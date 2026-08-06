@@ -9,16 +9,27 @@ export function SiteFooter() {
           <span>Representações</span>
 
           <p>
-            Catálogo comercial para lojistas do Norte
-            do Paraná.
+            Catálogo comercial e atendimento para lojistas
+            do Norte do Paraná.
           </p>
         </div>
 
         <nav aria-label="Navegação do rodapé">
-          <a href="/catalogo">Catálogo</a>
-          <a href="/#marcas">Marcas</a>
-          <a href="/#contato">Contato</a>
-          <a href="/admin">Área administrativa</a>
+          <a href="/catalogo">
+            Catálogo
+          </a>
+
+          <a href="/#marcas">
+            Marcas
+          </a>
+
+          <a href="/#sobre">
+            Atendimento
+          </a>
+
+          <a href="/#contato">
+            Contato
+          </a>
         </nav>
       </div>
 
@@ -28,7 +39,7 @@ export function SiteFooter() {
         </span>
 
         <span>
-          Atendimento no Norte do Paraná
+          Atendimento comercial no Norte do Paraná
         </span>
       </div>
     </footer>
