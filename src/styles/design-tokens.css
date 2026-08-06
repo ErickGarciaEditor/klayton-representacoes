@@ -1,0 +1,127 @@
+/* =========================================================
+   Klayton Design System — Tokens V2
+   Valores centrais usados no site público e no painel.
+   ========================================================= */
+
+:root {
+  /* Cores neutras */
+  --ds-color-white: #ffffff;
+  --ds-color-canvas: #f7f6f2;
+  --ds-color-canvas-subtle: #efede7;
+  --ds-color-surface: #ffffff;
+  --ds-color-surface-muted: #f2f1ed;
+
+  --ds-color-ink: #111820;
+  --ds-color-ink-soft: #53606d;
+  --ds-color-ink-faint: #79838d;
+
+  --ds-color-line: #dedfdc;
+  --ds-color-line-strong: #c8cbc7;
+
+  /* Marca */
+  --ds-color-primary: #173d69;
+  --ds-color-primary-hover: #102f53;
+  --ds-color-primary-soft: #e8eef5;
+
+  --ds-color-accent: #c95c26;
+  --ds-color-accent-hover: #a9471b;
+  --ds-color-accent-soft: #faece4;
+
+  /* Estados */
+  --ds-color-success: #247443;
+  --ds-color-success-soft: #e8f4ec;
+
+  --ds-color-warning: #9b6518;
+  --ds-color-warning-soft: #fff4d9;
+
+  --ds-color-danger: #a5332a;
+  --ds-color-danger-soft: #fbeae8;
+
+  --ds-color-info: #245f87;
+  --ds-color-info-soft: #e6f1f8;
+
+  /* Tipografia */
+  --ds-font-family:
+    Inter,
+    ui-sans-serif,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
+
+  --ds-font-size-2xs: 0.6875rem;
+  --ds-font-size-xs: 0.75rem;
+  --ds-font-size-sm: 0.875rem;
+  --ds-font-size-md: 1rem;
+  --ds-font-size-lg: 1.125rem;
+  --ds-font-size-xl: 1.375rem;
+  --ds-font-size-2xl: 1.75rem;
+  --ds-font-size-3xl: clamp(2rem, 3.4vw, 3rem);
+  --ds-font-size-4xl: clamp(2.75rem, 5.5vw, 5rem);
+
+  --ds-font-weight-regular: 400;
+  --ds-font-weight-medium: 550;
+  --ds-font-weight-semibold: 650;
+  --ds-font-weight-bold: 760;
+
+  --ds-line-height-tight: 1.05;
+  --ds-line-height-heading: 1.15;
+  --ds-line-height-body: 1.65;
+
+  --ds-letter-spacing-tight: -0.035em;
+  --ds-letter-spacing-label: 0.12em;
+
+  /* Espaçamento */
+  --ds-space-1: 0.25rem;
+  --ds-space-2: 0.5rem;
+  --ds-space-3: 0.75rem;
+  --ds-space-4: 1rem;
+  --ds-space-5: 1.25rem;
+  --ds-space-6: 1.5rem;
+  --ds-space-8: 2rem;
+  --ds-space-10: 2.5rem;
+  --ds-space-12: 3rem;
+  --ds-space-16: 4rem;
+  --ds-space-20: 5rem;
+  --ds-space-24: 6rem;
+  --ds-space-32: 8rem;
+
+  /* Layout */
+  --ds-container: 78rem;
+  --ds-container-narrow: 58rem;
+  --ds-gutter: clamp(1rem, 4vw, 2rem);
+
+  /* Bordas */
+  --ds-radius-sm: 0.375rem;
+  --ds-radius-md: 0.625rem;
+  --ds-radius-lg: 0.875rem;
+  --ds-radius-xl: 1.25rem;
+  --ds-radius-pill: 999px;
+
+  --ds-border-default: 1px solid var(--ds-color-line);
+  --ds-border-strong: 1px solid var(--ds-color-line-strong);
+
+  /* Sombras */
+  --ds-shadow-xs:
+    0 1px 2px rgba(17, 24, 32, 0.04);
+
+  --ds-shadow-sm:
+    0 8px 24px rgba(17, 24, 32, 0.06);
+
+  --ds-shadow-md:
+    0 20px 50px rgba(17, 24, 32, 0.1);
+
+  /* Interação */
+  --ds-transition-fast: 140ms ease;
+  --ds-transition-base: 200ms ease;
+
+  /* Alvos de interação */
+  --ds-control-height-sm: 2.5rem;
+  --ds-control-height-md: 3rem;
+  --ds-control-height-lg: 3.5rem;
+
+  /* Camadas */
+  --ds-z-header: 30;
+  --ds-z-dropdown: 50;
+  --ds-z-modal: 100;
+}

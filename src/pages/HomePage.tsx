@@ -1,60 +1,61 @@
 import { Seo } from '../components/Seo'
+import { SiteFooter } from '../components/layout/SiteFooter'
 import { SiteHeader } from '../components/layout/SiteHeader'
-import { HeroSection } from '../sections/HeroSection'
 import { BrandsSection } from '../sections/BrandsSection'
+import { HomeCategoriesSection } from '../sections/HomeCategoriesSection'
+import { HomeContactSection } from '../sections/HomeContactSection'
+import { HomeHeroV2 } from '../sections/HomeHeroV2'
+import { HomeProcessSection } from '../sections/HomeProcessSection'
 
 export function HomePage() {
   return (
-    <div className="site-shell">
+    <div className="site-shell home-page-v2">
       <Seo
         title="Klayton Representações | Catálogo comercial"
-        description="Consulte produtos para tabacarias, conveniências e estabelecimentos atendidos pela Klayton Representações."
+        description="Catálogo comercial para tabacarias, conveniências, headshops e lojas especializadas atendidas no Norte do Paraná."
       />
+
       <SiteHeader />
 
       <main>
-        <HeroSection />
+        <HomeHeroV2 />
+        <BrandsSection />
+        <HomeCategoriesSection />
+        <HomeProcessSection />
 
-        <section className="home-catalog-callout">
-          <div className="container home-catalog-callout__layout">
+        <section
+          className="home-service-v2"
+          id="sobre"
+          aria-labelledby="home-service-title"
+        >
+          <div className="ds-container home-service-v2__layout">
+            <p className="ds-kicker">
+              Norte do Paraná
+            </p>
+
             <div>
-              <p className="eyebrow">Catálogo comercial</p>
-
-              <h2>
-                Produtos organizados para facilitar a reposição da sua loja.
+              <h2 id="home-service-title">
+                Atendimento comercial pensado para lojistas.
               </h2>
 
               <p>
-                Consulte o catálogo completo, pesquise por nome ou referência
-                e adicione os itens desejados à sacola.
+                Um catálogo organizado para facilitar
+                consultas, reposições e novas solicitações
+                de produtos.
               </p>
             </div>
 
-            <a className="button button--primary" href="/catalogo">
-              Ver catálogo completo
+            <a href="/catalogo">
+              Consultar produtos
+              <span aria-hidden="true">→</span>
             </a>
           </div>
         </section>
 
-        <BrandsSection />
-
-        <section className="placeholder-section" id="sobre">
-          <div className="container">
-            <p className="eyebrow">Atendimento comercial</p>
-
-            <h2>
-              Atendimento para lojistas em todo o Norte do Paraná, com catálogo atualizado e solicitação de pedidos diretamente pelo WhatsApp.
-            </h2>
-          </div>
-        </section>
-
-        <section className="placeholder-section" id="contato">
-          <div className="container">
-            <p className="eyebrow">Atendimento comercial</p>
-            <h2>Fale diretamente com Klayton.</h2>
-          </div>
-        </section>
+        <HomeContactSection />
       </main>
+
+      <SiteFooter />
     </div>
   )
 }

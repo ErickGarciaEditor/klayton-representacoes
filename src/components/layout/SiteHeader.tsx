@@ -1,12 +1,24 @@
-import { useCart } from '../../context/useCart'
 import { useState } from 'react'
+import { Link } from 'react-router'
+import { useCart } from '../../context/useCart'
 
 const navigationItems = [
-  { label: 'Início', href: '/' },
-  { label: 'Catálogo', href: '/catalogo' },
-  { label: 'Marcas', href: '/#marcas' },
-  { label: 'Sobre', href: '/#sobre' },
-  { label: 'Contato', href: '/#contato' },
+  {
+    label: 'Catálogo',
+    href: '/catalogo',
+  },
+  {
+    label: 'Marcas',
+    href: '/#marcas',
+  },
+  {
+    label: 'Atendimento',
+    href: '/#sobre',
+  },
+  {
+    label: 'Contato',
+    href: '/#contato',
+  },
 ]
 
 export function SiteHeader() {
@@ -18,30 +30,31 @@ export function SiteHeader() {
   }
 
   return (
-    <header className="site-header">
-      <div className="container site-header__content">
-        <a
-          className="brand"
-          href="/"
+    <header className="public-header">
+      <div className="ds-container public-header__inner">
+        <Link
+          className="public-header__brand"
+          to="/"
           aria-label="Klayton Representações — página inicial"
           onClick={closeMenu}
         >
-<span className="brand__text">
-            <strong className="brand__name">Klayton</strong>
-            <span className="brand__descriptor">Representações</span>
-          </span>
-        </a>
+          <strong>Klayton</strong>
+          <span>Representações</span>
+        </Link>
 
         <nav
-          id="main-navigation"
-          className={`site-navigation${isMenuOpen ? ' site-navigation--open' : ''}`}
+          id="public-navigation"
+          className={`public-navigation${
+            isMenuOpen
+              ? ' public-navigation--open'
+              : ''
+          }`}
           aria-label="Navegação principal"
         >
-          <ul className="site-navigation__list">
+          <ul>
             {navigationItems.map((item) => (
               <li key={item.href}>
                 <a
-                  className="site-navigation__link"
                   href={item.href}
                   onClick={closeMenu}
                 >
@@ -52,10 +65,10 @@ export function SiteHeader() {
           </ul>
         </nav>
 
-        <div className="site-header__actions">
-          <a
-            className="cart-link"
-            href="/sacola"
+        <div className="public-header__actions">
+          <Link
+            className="public-header__cart"
+            to="/sacola"
             aria-label={`Sacola com ${totalItems} ${
               totalItems === 1 ? 'item' : 'itens'
             }`}
@@ -63,37 +76,50 @@ export function SiteHeader() {
           >
             <span>Sacola</span>
 
-            <span className="cart-link__count" aria-hidden="true">
+            <span
+              className="public-header__cart-count"
+              aria-hidden="true"
+            >
               {totalItems}
             </span>
-          </a>
+          </Link>
 
-          <a
-            className="button button--primary site-header__catalog-button"
-            href="/catalogo"
+          <Link
+            className="ds-button ds-button--primary public-header__catalog"
+            to="/catalogo"
             onClick={closeMenu}
           >
             Ver catálogo
-          </a>
+          </Link>
 
           <button
-            className="menu-toggle"
+            className="public-header__menu-button"
             type="button"
-            aria-controls="main-navigation"
+            aria-controls="public-navigation"
             aria-expanded={isMenuOpen}
-            aria-label={isMenuOpen ? 'Fechar menu' : 'Abrir menu'}
-            onClick={() => setIsMenuOpen((currentState) => !currentState)}
+            aria-label={
+              isMenuOpen
+                ? 'Fechar menu'
+                : 'Abrir menu'
+            }
+            onClick={() =>
+              setIsMenuOpen((currentState) => !currentState)
+            }
           >
-            <span className="menu-toggle__label">
+            <span>
               {isMenuOpen ? 'Fechar' : 'Menu'}
             </span>
 
             <span
-              className={`menu-toggle__icon${isMenuOpen ? ' menu-toggle__icon--open' : ''}`}
+              className={`public-header__menu-icon${
+                isMenuOpen
+                  ? ' public-header__menu-icon--open'
+                  : ''
+              }`}
               aria-hidden="true"
             >
-              <span />
-              <span />
+              <i />
+              <i />
             </span>
           </button>
         </div>
