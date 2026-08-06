@@ -1,0 +1,436 @@
+import {
+  useEffect,
+  useState,
+  type ChangeEvent,
+} from 'react'
+import { Link } from 'react-router'
+import { getSaleUnitLabel } from '../../lib/catalog'
+import {
+  getAdminProducts,
+  setAdminProductPublished,
+  type AdminProductListItem,
+  type AdminProductStatus,
+} from '../../services/adminProducts'
+import type { Product } from '../../types/catalog'
+import { useAuth } from '../../auth/useAuth'
+
+type LoadingState = 'loading' | 'success' | 'error'
+
+function getSaleUnitText(product: AdminProductListItem): string {
+  const compatibleProduct = {
+    saleUnit: product.saleUnit,
+  } as Product
+
+  return getSaleUnitLabel(compatibleProduct)
+}
+
+function formatPrice(product: AdminProductListItem): string {
+  if (
+    product.priceMode === 'on_request' ||
+    product.priceInCents === null
+  ) {
+    return 'Sob consulta'
+  }
+
+  return new Intl.NumberFormat('pt-BR', {
+    style: 'currency',
+    currency: 'BRL',
+  }).format(product.priceInCents / 100)
+}
+
+export function AdminProducts() {
+  const { user, signOut } = useAuth()
+
+  const [products, setProducts] =
+    useState<AdminProductListItem[]>([])
+  const [status, setStatus] =
+    useState<LoadingState>('loading')
+  const [errorMessage, setErrorMessage] = useState('')
+
+  const [searchInput, setSearchInput] = useState('')
+  const [debouncedSearch, setDebouncedSearch] = useState('')
+  const [publicationFilter, setPublicationFilter] =
+    useState<AdminProductStatus>('all')
+
+  const [page, setPage] = useState(1)
+  const [total, setTotal] = useState(0)
+  const [totalPages, setTotalPages] = useState(1)
+  const [refreshKey, setRefreshKey] = useState(0)
+  const [updatingProductId, setUpdatingProductId] =
+    useState<string | null>(null)
+
+  useEffect(() => {
+    const timeoutId = window.setTimeout(() => {
+      setDebouncedSearch(searchInput)
+      setPage(1)
+    }, 350)
+
+    return () => {
+      window.clearTimeout(timeoutId)
+    }
+  }, [searchInput])
+
+  useEffect(() => {
+    let isCurrent = true
+
+    async function loadProducts() {
+      setStatus('loading')
+      setErrorMessage('')
+
+      try {
+        const result = await getAdminProducts({
+          page,
+          search: debouncedSearch,
+          status: publicationFilter,
+        })
+
+        if (!isCurrent) {
+          return
+        }
+
+        setProducts(result.products)
+        setTotal(result.total)
+        setTotalPages(result.totalPages)
+        setStatus('success')
+      } catch (error) {
+        if (!isCurrent) {
+          return
+        }
+
+        setErrorMessage(
+          error instanceof Error
+            ? error.message
+            : 'Não foi possível carregar os produtos.',
+        )
+        setStatus('error')
+      }
+    }
+
+    void loadProducts()
+
+    return () => {
+      isCurrent = false
+    }
+  }, [
+    debouncedSearch,
+    page,
+    publicationFilter,
+    refreshKey,
+  ])
+
+  function handlePublicationFilter(
+    event: ChangeEvent<HTMLSelectElement>,
+  ) {
+    setPublicationFilter(
+      event.target.value as AdminProductStatus,
+    )
+    setPage(1)
+  }
+
+  async function handleTogglePublished(
+    product: AdminProductListItem,
+  ) {
+    setUpdatingProductId(product.id)
+    setErrorMessage('')
+
+    try {
+      await setAdminProductPublished(
+        product.id,
+        !product.published,
+      )
+
+      setProducts((currentProducts) =>
+        currentProducts.map((currentProduct) =>
+          currentProduct.id === product.id
+            ? {
+                ...currentProduct,
+                published: !currentProduct.published,
+              }
+            : currentProduct,
+        ),
+      )
+
+      if (publicationFilter !== 'all') {
+        setRefreshKey((currentValue) => currentValue + 1)
+      }
+    } catch (error) {
+      setErrorMessage(
+        error instanceof Error
+          ? error.message
+          : 'Não foi possível alterar o produto.',
+      )
+    } finally {
+      setUpdatingProductId(null)
+    }
+  }
+
+  return (
+    <main className="admin-dashboard">
+      <header className="admin-dashboard__header">
+        <div>
+          <p className="eyebrow">Klayton Representações</p>
+          <h1>Gestão de produtos</h1>
+          <p>{user?.email}</p>
+        </div>
+
+        <button
+          className="button button--primary"
+          type="button"
+          onClick={() => void signOut()}
+        >
+          Sair
+        </button>
+      </header>
+
+      <div className="admin-dashboard__layout">
+        <aside className="admin-sidebar">
+          <nav aria-label="Navegação administrativa">
+            <Link
+              className="admin-sidebar__link"
+              to="/admin/dashboard"
+            >
+              Visão geral
+            </Link>
+
+            <Link
+              className="admin-sidebar__link admin-sidebar__link--active"
+              to="/admin/produtos"
+            >
+              Produtos
+            </Link>
+
+            <button
+              className="admin-sidebar__link"
+              type="button"
+              disabled
+            >
+              Novo produto
+            </button>
+
+            <Link
+              className="admin-sidebar__link"
+              to="/admin/importacoes"
+            >
+              Importar catálogo
+            </Link>
+
+            <Link
+              className="admin-sidebar__link"
+              to="/admin/pedidos"
+            >
+              Pedidos
+            </Link>
+          </nav>
+
+          <p className="admin-sidebar__note">
+            A edição completa e o cadastro serão liberados nas próximas
+            etapas.
+          </p>
+        </aside>
+
+        <section className="admin-dashboard__content">
+          <header className="admin-products__heading">
+            <div>
+              <p className="eyebrow">Catálogo</p>
+              <h2>Produtos cadastrados</h2>
+              <p>
+                Pesquise, confira e controle o que aparece no site.
+              </p>
+            </div>
+
+            <button
+              className="button button--primary"
+              type="button"
+              disabled
+            >
+              Novo produto
+            </button>
+          </header>
+
+          <div className="admin-products__toolbar">
+            <div className="admin-products__search">
+              <label htmlFor="admin-product-search">
+                Buscar produto
+              </label>
+
+              <input
+                id="admin-product-search"
+                type="search"
+                placeholder="Nome ou referência/SKU"
+                value={searchInput}
+                onChange={(event) =>
+                  setSearchInput(event.target.value)
+                }
+              />
+            </div>
+
+            <div className="admin-products__filter">
+              <label htmlFor="admin-publication-filter">
+                Publicação
+              </label>
+
+              <select
+                id="admin-publication-filter"
+                value={publicationFilter}
+                onChange={handlePublicationFilter}
+              >
+                <option value="all">Todos</option>
+                <option value="published">Publicados</option>
+                <option value="draft">Não publicados</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="admin-products__result-summary">
+            <p aria-live="polite">
+              {status === 'success'
+                ? `${total.toLocaleString('pt-BR')} produtos encontrados`
+                : 'Consultando produtos…'}
+            </p>
+
+            <span>
+              Página {page} de {totalPages}
+            </span>
+          </div>
+
+          {errorMessage && (
+            <div
+              className="admin-dashboard__feedback admin-dashboard__feedback--error"
+              role="alert"
+            >
+              <strong>Não foi possível concluir a operação.</strong>
+              <span>{errorMessage}</span>
+            </div>
+          )}
+
+          {status === 'loading' && (
+            <div className="admin-dashboard__feedback" role="status">
+              Carregando produtos…
+            </div>
+          )}
+
+          {status === 'success' && products.length === 0 && (
+            <div className="admin-dashboard__feedback">
+              Nenhum produto corresponde aos filtros selecionados.
+            </div>
+          )}
+
+          {status === 'success' && products.length > 0 && (
+            <div className="admin-products__table-wrapper">
+              <table className="admin-products__table">
+                <thead>
+                  <tr>
+                    <th scope="col">Produto</th>
+                    <th scope="col">Marca</th>
+                    <th scope="col">Categoria</th>
+                    <th scope="col">Venda</th>
+                    <th scope="col">Preço</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Ação</th>
+                  </tr>
+                </thead>
+
+                <tbody>
+                  {products.map((product) => (
+                    <tr key={product.id}>
+                      <td>
+                        <strong>{product.name}</strong>
+                        <span>
+                          {product.sku
+                            ? `Ref.: ${product.sku}`
+                            : 'Sem referência'}
+                        </span>
+                      </td>
+
+                      <td>{product.brand}</td>
+                      <td>{product.category}</td>
+                      <td>{getSaleUnitText(product)}</td>
+                      <td>{formatPrice(product)}</td>
+
+                      <td>
+                        <span
+                          className={`admin-product-status ${
+                            product.published
+                              ? 'admin-product-status--published'
+                              : 'admin-product-status--draft'
+                          }`}
+                        >
+                          {product.published
+                            ? 'Publicado'
+                            : 'Não publicado'}
+                        </span>
+                      </td>
+
+                      <td>
+                        <div className="admin-product-actions">
+                          <Link
+                            className="admin-product-action"
+                            to={`/admin/produtos/${product.id}/editar`}
+                          >
+                            Editar
+                          </Link>
+
+                          <button
+                            className="admin-product-action"
+                            type="button"
+                            disabled={
+                              updatingProductId === product.id
+                            }
+                            onClick={() =>
+                              void handleTogglePublished(product)
+                            }
+                          >
+                            {updatingProductId === product.id
+                              ? 'Salvando…'
+                              : product.published
+                                ? 'Ocultar'
+                                : 'Publicar'}
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          <nav
+            className="admin-pagination"
+            aria-label="Paginação dos produtos"
+          >
+            <button
+              type="button"
+              disabled={page <= 1 || status === 'loading'}
+              onClick={() =>
+                setPage((currentPage) =>
+                  Math.max(currentPage - 1, 1),
+                )
+              }
+            >
+              Página anterior
+            </button>
+
+            <span>
+              {page} / {totalPages}
+            </span>
+
+            <button
+              type="button"
+              disabled={
+                page >= totalPages || status === 'loading'
+              }
+              onClick={() =>
+                setPage((currentPage) =>
+                  Math.min(currentPage + 1, totalPages),
+                )
+              }
+            >
+              Próxima página
+            </button>
+          </nav>
+        </section>
+      </div>
+    </main>
+  )
+}

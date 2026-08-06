@@ -1,0 +1,188 @@
+import { formatProductPrice, getSaleUnitLabel } from '../lib/catalog'
+import { useCart } from '../context/useCart'
+
+export function CartSection() {
+  const {
+    items,
+    totalItems,
+    removeItem,
+    updateQuantity,
+    clearCart,
+  } = useCart()
+
+  return (
+    <section className="cart-section" id="sacola">
+      <div className="container">
+        <header className="cart-section__header">
+          <div>
+            <p className="eyebrow">Solicitação de pedido</p>
+
+            <h2 className="cart-section__title">
+              Revise os produtos da sua sacola.
+            </h2>
+          </div>
+
+          <p className="cart-section__description">
+            Ajuste as quantidades antes de informar os dados do estabelecimento
+            e enviar a solicitação para o atendimento comercial.
+          </p>
+        </header>
+
+        {items.length === 0 ? (
+          <div className="cart-empty">
+            <div>
+              <h3>Sua sacola está vazia</h3>
+
+              <p>
+                Acesse o catálogo e adicione os produtos que deseja consultar
+                ou solicitar.
+              </p>
+            </div>
+
+            <a className="button button--primary" href="/catalogo">
+              Ver catálogo
+            </a>
+          </div>
+        ) : (
+          <div className="cart-layout">
+            <div className="cart-items">
+              {items.map(({ product, quantity }) => {
+                const saleUnitLabel = getSaleUnitLabel(product)
+
+                return (
+                  <article className="cart-item" key={product.id}>
+                    <div
+                      className="cart-item__image"
+                      aria-hidden={!product.imageUrl}
+                    >
+                      {product.imageUrl ? (
+                        <img
+                          src={product.imageUrl}
+                          alt={`Imagem do produto ${product.name}`}
+                        />
+                      ) : (
+                        <span>Imagem em preparação</span>
+                      )}
+                    </div>
+
+                    <div className="cart-item__content">
+                      <div className="cart-item__metadata">
+                        <span>{product.brand}</span>
+                        <span>{product.category}</span>
+                      </div>
+
+                      <h3 className="cart-item__title">{product.name}</h3>
+
+                      {product.sku && (
+                        <p className="cart-item__sku">
+                          Referência: {product.sku}
+                        </p>
+                      )}
+
+                      <div className="cart-item__commercial">
+                        <span>Venda por {saleUnitLabel}</span>
+                        <strong>{formatProductPrice(product)}</strong>
+                      </div>
+                    </div>
+
+                    <div className="cart-item__actions">
+                      <div
+                        className="quantity-control"
+                        aria-label={`Quantidade de ${product.name}`}
+                      >
+                        <button
+                          type="button"
+                          aria-label={`Diminuir quantidade de ${product.name}`}
+                          onClick={() =>
+                            updateQuantity(product.id, quantity - 1)
+                          }
+                        >
+                          −
+                        </button>
+
+                        <input
+                          type="number"
+                          min="1"
+                          value={quantity}
+                          aria-label={`Quantidade de ${product.name}`}
+                          onChange={(event) => {
+                            const nextQuantity = Number(event.target.value)
+
+                            if (Number.isInteger(nextQuantity)) {
+                              updateQuantity(product.id, nextQuantity)
+                            }
+                          }}
+                        />
+
+                        <button
+                          type="button"
+                          aria-label={`Aumentar quantidade de ${product.name}`}
+                          onClick={() =>
+                            updateQuantity(product.id, quantity + 1)
+                          }
+                        >
+                          +
+                        </button>
+                      </div>
+
+                      <button
+                        className="cart-item__remove"
+                        type="button"
+                        onClick={() => removeItem(product.id)}
+                      >
+                        Remover
+                      </button>
+                    </div>
+                  </article>
+                )
+              })}
+            </div>
+
+            <aside className="cart-summary" aria-labelledby="cart-summary-title">
+              <p className="cart-summary__eyebrow">Resumo</p>
+
+              <h3 id="cart-summary-title">Sua solicitação</h3>
+
+              <dl className="cart-summary__data">
+                <div>
+                  <dt>Produtos diferentes</dt>
+                  <dd>{items.length}</dd>
+                </div>
+
+                <div>
+                  <dt>Quantidade total</dt>
+                  <dd>{totalItems}</dd>
+                </div>
+              </dl>
+
+              <p className="cart-summary__note">
+                Os valores podem aparecer como preço sob consulta. A
+                confirmação comercial será feita pelo Klayton.
+              </p>
+
+              <button
+                className="button button--primary cart-summary__button"
+                type="button"
+                disabled
+              >
+                Continuar solicitação
+              </button>
+
+              <p className="cart-summary__temporary-note">
+                O formulário de identificação será criado na próxima etapa.
+              </p>
+
+              <button
+                className="cart-summary__clear"
+                type="button"
+                onClick={clearCart}
+              >
+                Limpar sacola
+              </button>
+            </aside>
+          </div>
+        )}
+      </div>
+    </section>
+  )
+}

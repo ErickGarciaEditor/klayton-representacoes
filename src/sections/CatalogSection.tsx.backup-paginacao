@@ -1,0 +1,274 @@
+import { useEffect, useMemo, useState } from 'react'
+import { ProductGrid } from '../components/catalog/ProductGrid'
+import { useCart } from '../context/useCart'
+import {
+  getPublicCategories,
+  getPublicProducts,
+  type PublicCategory,
+} from '../services/catalog'
+import type { Product, SaleUnit } from '../types/catalog'
+
+const saleUnitOptions: Array<{
+  value: 'all' | SaleUnit
+  label: string
+}> = [
+  { value: 'all', label: 'Todas as formas' },
+  { value: 'unit', label: 'Unidade' },
+  { value: 'package', label: 'Pacote' },
+  { value: 'pack', label: 'Pack' },
+  { value: 'box', label: 'Caixa' },
+  { value: 'bundle', label: 'Fardo' },
+  { value: 'kit', label: 'Kit' },
+  { value: 'other', label: 'Outra forma' },
+]
+
+type LoadingState = 'loading' | 'success' | 'error'
+
+function normalizeSearchValue(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLocaleLowerCase('pt-BR')
+    .trim()
+}
+
+export function CatalogSection() {
+  const { addItem } = useCart()
+  const [products, setProducts] = useState<Product[]>([])
+  const [categories, setCategories] = useState<PublicCategory[]>([])
+  const [status, setStatus] = useState<LoadingState>('loading')
+  const [errorMessage, setErrorMessage] = useState('')
+  const [searchTerm, setSearchTerm] = useState('')
+  const [selectedCategory, setSelectedCategory] = useState('all')
+  const [selectedSaleUnit, setSelectedSaleUnit] =
+    useState<'all' | SaleUnit>('all')
+
+  useEffect(() => {
+    let isCurrent = true
+
+    async function loadCatalog() {
+      try {
+        const [productsResult, loadedCategories] = await Promise.all([
+          getPublicProducts(1),
+          getPublicCategories(),
+        ])
+
+        if (!isCurrent) {
+          return
+        }
+
+        setProducts(productsResult.products)
+        setCategories(loadedCategories)
+        setStatus('success')
+      } catch (error) {
+        if (!isCurrent) {
+          return
+        }
+
+        setErrorMessage(
+          error instanceof Error
+            ? error.message
+            : 'Não foi possível carregar o catálogo.',
+        )
+        setStatus('error')
+      }
+    }
+
+    void loadCatalog()
+
+    return () => {
+      isCurrent = false
+    }
+  }, [])
+
+  const filteredProducts = useMemo(() => {
+    const normalizedSearch = normalizeSearchValue(searchTerm)
+
+    return products.filter((product) => {
+      const matchesCategory =
+        selectedCategory === 'all' ||
+        product.category === selectedCategory
+
+      const matchesSaleUnit =
+        selectedSaleUnit === 'all' ||
+        product.saleUnit === selectedSaleUnit
+
+      const searchableContent = normalizeSearchValue(
+        [
+          product.name,
+          product.sku,
+          product.variant,
+          product.brand,
+          product.category,
+        ]
+          .filter(Boolean)
+          .join(' '),
+      )
+
+      const matchesSearch =
+        normalizedSearch.length === 0 ||
+        searchableContent.includes(normalizedSearch)
+
+      return matchesCategory && matchesSaleUnit && matchesSearch
+    })
+  }, [
+    products,
+    searchTerm,
+    selectedCategory,
+    selectedSaleUnit,
+  ])
+
+  return (
+    <section className="catalog-section" id="catalogo">
+      <div className="container">
+        <header className="catalog-section__header">
+          <div>
+            <p className="eyebrow">Catálogo comercial</p>
+
+            <h2 className="catalog-section__title">
+              Encontre os produtos disponíveis para sua loja.
+            </h2>
+          </div>
+
+          <p className="catalog-section__description">
+            Pesquise por nome, marca ou referência e monte sua solicitação de
+            pedido de forma organizada.
+          </p>
+        </header>
+
+        <div className="catalog-toolbar">
+          <div className="catalog-search">
+            <label className="catalog-search__label" htmlFor="catalog-search">
+              Buscar produtos
+            </label>
+
+            <div className="catalog-search__field">
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                width="20"
+                height="20"
+              >
+                <path
+                  d="m21 21-4.35-4.35m2.35-5.65a8 8 0 1 1-16 0 8 8 0 0 1 16 0Z"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeLinecap="round"
+                  strokeWidth="2"
+                />
+              </svg>
+
+              <input
+                id="catalog-search"
+                type="search"
+                placeholder="Nome, marca ou referência"
+                value={searchTerm}
+                onChange={(event) => setSearchTerm(event.target.value)}
+              />
+            </div>
+          </div>
+
+          <div className="catalog-select">
+            <label htmlFor="sale-unit">Forma de venda</label>
+
+            <select
+              id="sale-unit"
+              value={selectedSaleUnit}
+              onChange={(event) =>
+                setSelectedSaleUnit(
+                  event.target.value as 'all' | SaleUnit,
+                )
+              }
+            >
+              {saleUnitOptions.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        <div className="catalog-categories" aria-label="Categorias do catálogo">
+          <button
+            className={`catalog-category${
+              selectedCategory === 'all'
+                ? ' catalog-category--active'
+                : ''
+            }`}
+            type="button"
+            aria-pressed={selectedCategory === 'all'}
+            onClick={() => setSelectedCategory('all')}
+          >
+            Todos
+          </button>
+
+          {categories.map((category) => {
+            const isSelected = selectedCategory === category.name
+
+            return (
+              <button
+                className={`catalog-category${
+                  isSelected ? ' catalog-category--active' : ''
+                }`}
+                type="button"
+                key={category.id}
+                aria-pressed={isSelected}
+                onClick={() => setSelectedCategory(category.name)}
+              >
+                {category.name}
+              </button>
+            )
+          })}
+        </div>
+
+        <div className="catalog-results-header">
+          <p>
+            <strong>Produtos</strong>
+            <span>
+              {status === 'success'
+                ? 'Itens publicados no catálogo comercial.'
+                : 'Carregando informações do catálogo.'}
+            </span>
+          </p>
+
+          <span
+            className="catalog-results-header__count"
+            aria-live="polite"
+          >
+            {status === 'success'
+              ? `${filteredProducts.length} ${
+                  filteredProducts.length === 1
+                    ? 'produto'
+                    : 'produtos'
+                }`
+              : 'Carregando…'}
+          </span>
+        </div>
+
+        {status === 'loading' && (
+          <div className="catalog-feedback" role="status">
+            Carregando produtos…
+          </div>
+        )}
+
+        {status === 'error' && (
+          <div
+            className="catalog-feedback catalog-feedback--error"
+            role="alert"
+          >
+            <strong>Não foi possível carregar o catálogo.</strong>
+            <span>{errorMessage}</span>
+          </div>
+        )}
+
+        {status === 'success' && (
+          <ProductGrid
+            products={filteredProducts}
+            onAddToCart={addItem}
+          />
+        )}
+      </div>
+    </section>
+  )
+}

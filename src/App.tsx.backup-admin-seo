@@ -1,0 +1,55 @@
+import { Route, Routes } from 'react-router'
+import { ProtectedAdminRoute } from './components/admin/ProtectedAdminRoute'
+import { AdminDashboard } from './pages/admin/AdminDashboard'
+import { AdminLogin } from './pages/admin/AdminLogin'
+import { AdminProducts } from './pages/admin/AdminProducts'
+import { AdminOrders } from './pages/admin/AdminOrders'
+import { AdminCatalogImports } from './pages/admin/AdminCatalogImports'
+import { AdminProductEdit } from './pages/admin/AdminProductEdit'
+import { AdminProductCreate } from './pages/admin/AdminProductCreate'
+import { HomePage } from './pages/HomePage'
+import { CatalogPage } from './pages/CatalogPage'
+import { CartPage } from './pages/CartPage'
+
+function App() {
+  return (
+    <Routes>
+      <Route path="/" element={<HomePage />} />
+      <Route path="/catalogo" element={<CatalogPage />} />
+      <Route path="/sacola" element={<CartPage />} />
+
+      <Route path="/admin" element={<AdminLogin />} />
+
+      <Route element={<ProtectedAdminRoute />}>
+        <Route
+          path="/admin/dashboard"
+          element={<AdminDashboard />}
+        />
+        <Route
+          path="/admin/produtos"
+          element={<AdminProducts />}
+        />
+        <Route
+          path="/admin/importacoes"
+          element={<AdminCatalogImports />}
+        />
+        <Route
+          path="/admin/pedidos"
+          element={<AdminOrders />}
+        />
+        <Route
+          path="/admin/produtos/novo"
+          element={<AdminProductCreate />}
+        />
+        <Route
+          path="/admin/produtos/:productId/editar"
+          element={<AdminProductEdit />}
+        />
+      </Route>
+
+      <Route path="*" element={<HomePage />} />
+    </Routes>
+  )
+}
+
+export default App
