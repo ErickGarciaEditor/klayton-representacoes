@@ -607,3 +607,28 @@ export async function restoreAdminProduct(
     )
   }
 }
+
+export async function setAdminProductsPublished(
+  productIds: string[],
+  published: boolean,
+): Promise<void> {
+  const uniqueProductIds = [...new Set(productIds)]
+
+  if (uniqueProductIds.length === 0) {
+    return
+  }
+
+  const { error } = await supabase
+    .from('products')
+    .update({
+      published,
+    })
+    .in('id', uniqueProductIds)
+    .is('archived_at', null)
+
+  if (error) {
+    throw new Error(
+      `Não foi possível alterar os produtos selecionados: ${error.message}`,
+    )
+  }
+}

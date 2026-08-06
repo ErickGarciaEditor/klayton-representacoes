@@ -10,6 +10,7 @@ import {
   getAdminProducts,
   restoreAdminProduct,
   setAdminProductPublished,
+  setAdminProductsPublished,
   type AdminProductListItem,
   type AdminProductStatus,
 } from '../../services/adminProducts'
@@ -61,6 +62,15 @@ export function AdminProducts() {
   const [updatingProductId, setUpdatingProductId] =
     useState<string | null>(null)
 
+  const [selectedProductIds, setSelectedProductIds] =
+    useState<Set<string>>(new Set())
+
+  const [isBulkUpdating, setIsBulkUpdating] =
+    useState(false)
+
+  const [successMessage, setSuccessMessage] =
+    useState('')
+
   useEffect(() => {
     const timeoutId = window.setTimeout(() => {
       setDebouncedSearch(searchInput)
@@ -91,6 +101,7 @@ export function AdminProducts() {
         }
 
         setProducts(result.products)
+        setSelectedProductIds(new Set())
         setTotal(result.total)
         setTotalPages(result.totalPages)
         setStatus('success')
@@ -202,6 +213,121 @@ export function AdminProducts() {
       )
     } finally {
       setUpdatingProductId(null)
+    }
+  }
+
+  const selectableProductIds = products
+    .filter((product) => product.archivedAt === null)
+    .map((product) => product.id)
+
+  const allCurrentPageSelected =
+    selectableProductIds.length > 0 &&
+    selectableProductIds.every((productId) =>
+      selectedProductIds.has(productId),
+    )
+
+  function handleToggleProductSelection(
+    productId: string,
+  ) {
+    setSelectedProductIds((currentIds) => {
+      const nextIds = new Set(currentIds)
+
+      if (nextIds.has(productId)) {
+        nextIds.delete(productId)
+      } else {
+        nextIds.add(productId)
+      }
+
+      return nextIds
+    })
+
+    setSuccessMessage('')
+  }
+
+  function handleToggleCurrentPageSelection() {
+    setSelectedProductIds((currentIds) => {
+      const nextIds = new Set(currentIds)
+
+      if (allCurrentPageSelected) {
+        selectableProductIds.forEach((productId) => {
+          nextIds.delete(productId)
+        })
+      } else {
+        selectableProductIds.forEach((productId) => {
+          nextIds.add(productId)
+        })
+      }
+
+      return nextIds
+    })
+
+    setSuccessMessage('')
+  }
+
+  async function handleBulkPublication(
+    published: boolean,
+  ) {
+    const productIds = Array.from(selectedProductIds)
+
+    if (productIds.length === 0 || isBulkUpdating) {
+      return
+    }
+
+    const actionText = published
+      ? 'publicar'
+      : 'ocultar'
+
+    const confirmed = window.confirm(
+      `${actionText === 'publicar' ? 'Publicar' : 'Ocultar'} ${
+        productIds.length
+      } produto(s) selecionado(s)?`,
+    )
+
+    if (!confirmed) {
+      return
+    }
+
+    setIsBulkUpdating(true)
+    setErrorMessage('')
+    setSuccessMessage('')
+
+    try {
+      await setAdminProductsPublished(
+        productIds,
+        published,
+      )
+
+      setProducts((currentProducts) =>
+        currentProducts.map((product) =>
+          selectedProductIds.has(product.id) &&
+          product.archivedAt === null
+            ? {
+                ...product,
+                published,
+              }
+            : product,
+        ),
+      )
+
+      setSelectedProductIds(new Set())
+
+      setSuccessMessage(
+        published
+          ? `${productIds.length} produto(s) publicado(s).`
+          : `${productIds.length} produto(s) ocultado(s).`,
+      )
+
+      if (publicationFilter !== 'all') {
+        setRefreshKey((currentValue) => currentValue + 1)
+      }
+    } catch (error) {
+      setErrorMessage(
+        error instanceof Error
+          ? error.message
+          : 'Não foi possível alterar os produtos selecionados.',
+      )
+    } finally {
+      setIsBulkUpdating(false)
     }
   }
 
@@ -317,6 +443,55 @@ export function AdminProducts() {
             </div>
           </div>
 
+          {selectedProductIds.size > 0 && (
+            <div
+              className="admin-products__bulk-toolbar"
+              role="region"
+              aria-label="Ações para produtos selecionados"
+            >
+              <strong>
+                {selectedProductIds.size} produto(s) selecionado(s)
+              </strong>
+
+              <div className="admin-products__bulk-actions">
+                <button
+                  type="button"
+                  disabled={isBulkUpdating}
+                  onClick={() =>
+                    void handleBulkPublication(true)
+                  }
+                >
+                  {isBulkUpdating
+                    ? 'Processando…'
+                    : 'Publicar selecionados'}
+                </button>
+
+                <button
+                  type="button"
+                  disabled={isBulkUpdating}
+                  onClick={() =>
+                    void handleBulkPublication(false)
+                  }
+                >
+                  {isBulkUpdating
+                    ? 'Processando…'
+                    : 'Ocultar selecionados'}
+                </button>
+
+                <button
+                  className="admin-products__bulk-clear"
+                  type="button"
+                  disabled={isBulkUpdating}
+                  onClick={() =>
+                    setSelectedProductIds(new Set())
+                  }
+                >
+                  Limpar seleção
+                </button>
+              </div>
+            </div>
+          )}
+
           <div className="admin-products__result-summary">
             <p aria-live="polite">
               {status === 'success'
@@ -328,6 +503,15 @@ export function AdminProducts() {
               Página {page} de {totalPages}
             </span>
           </div>
+
+          {successMessage && (
+            <div
+              className="admin-dashboard__feedback admin-dashboard__feedback--success"
+              role="status"
+            >
+              {successMessage}
+            </div>
+          )}
 
           {errorMessage && (
             <div
@@ -356,6 +540,23 @@ export function AdminProducts() {
               <table className="admin-products__table">
                 <thead>
                   <tr>
+                    <th
+                      className="admin-products__selection-column"
+                      scope="col"
+                    >
+                      <input
+                        type="checkbox"
+                        aria-label="Selecionar todos os produtos desta página"
+                        checked={allCurrentPageSelected}
+                        disabled={
+                          selectableProductIds.length === 0 ||
+                          isBulkUpdating
+                        }
+                        onChange={
+                          handleToggleCurrentPageSelection
+                        }
+                      />
+                    </th>
                     <th scope="col">Produto</th>
                     <th scope="col">Marca</th>
                     <th scope="col">Categoria</th>
@@ -369,6 +570,23 @@ export function AdminProducts() {
                 <tbody>
                   {products.map((product) => (
                     <tr key={product.id}>
+                      <td className="admin-products__selection-column">
+                        <input
+                          type="checkbox"
+                          aria-label={`Selecionar ${product.name}`}
+                          checked={selectedProductIds.has(product.id)}
+                          disabled={
+                            product.archivedAt !== null ||
+                            isBulkUpdating
+                          }
+                          onChange={() =>
+                            handleToggleProductSelection(
+                              product.id,
+                            )
+                          }
+                        />
+                      </td>
+
                       <td>
                         <strong>{product.name}</strong>
                         <span>
