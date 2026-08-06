@@ -12,26 +12,19 @@ export function ProductGrid({
 }: ProductGridProps) {
   if (products.length === 0) {
     return (
-      <div className="catalog-empty">
-        <div className="catalog-empty__symbol" aria-hidden="true">
-          <span />
-          <span />
-          <span />
-        </div>
+      <div className="catalog-v2-empty">
+        <strong>Nenhum produto encontrado</strong>
 
-        <div>
-          <h3>Nenhum produto encontrado</h3>
-
-          <p>
-            Tente outro nome, marca, categoria ou forma de venda.
-          </p>
-        </div>
+        <p>
+          Tente pesquisar outro nome, marca,
+          referência ou categoria.
+        </p>
       </div>
     )
   }
 
   return (
-    <div className="product-grid">
+    <div className="catalog-product-grid">
       {products.map((product) => (
         <ProductCard
           key={product.id}

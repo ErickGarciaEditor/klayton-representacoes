@@ -34,7 +34,7 @@ export function HeroSection() {
       <div className="container hero__layout">
         <div className="hero__main">
           <p className="eyebrow">
-            Representação comercial em Ibiporã e região
+            Representação comercial no Norte do Paraná
           </p>
 
           <h1 className="hero__title">
@@ -42,8 +42,7 @@ export function HeroSection() {
           </h1>
 
           <p className="hero__description">
-            Um catálogo comercial organizado para consultar produtos, escolher
-            quantidades e montar uma solicitação de pedido de forma simples.
+            Catálogo comercial com mais de 2.200 produtos para tabacarias, conveniências, headshops e lojas especializadas em todo o Norte do Paraná.
           </p>
 
           <div className="hero__actions">

@@ -4,17 +4,19 @@ import {
   type ChangeEvent,
 } from 'react'
 import { Link } from 'react-router'
+import { AdminShell } from '../../components/admin/AdminShell'
+import { AdminProductsToolbar } from '../../components/admin/products/AdminProductsToolbar'
 import { getSaleUnitLabel } from '../../lib/catalog'
 import {
   archiveAdminProduct,
   getAdminProducts,
   restoreAdminProduct,
   setAdminProductPublished,
+  setAdminProductsPublished,
   type AdminProductListItem,
   type AdminProductStatus,
 } from '../../services/adminProducts'
 import type { Product } from '../../types/catalog'
-import { useAuth } from '../../auth/useAuth'
 
 type LoadingState = 'loading' | 'success' | 'error'
 
@@ -41,8 +43,6 @@ function formatPrice(product: AdminProductListItem): string {
 }
 
 export function AdminProducts() {
-  const { user, signOut } = useAuth()
-
   const [products, setProducts] =
     useState<AdminProductListItem[]>([])
   const [status, setStatus] =
@@ -60,6 +60,15 @@ export function AdminProducts() {
   const [refreshKey, setRefreshKey] = useState(0)
   const [updatingProductId, setUpdatingProductId] =
     useState<string | null>(null)
+
+  const [selectedProductIds, setSelectedProductIds] =
+    useState<Set<string>>(new Set())
+
+  const [isBulkUpdating, setIsBulkUpdating] =
+    useState(false)
+
+  const [successMessage, setSuccessMessage] =
+    useState('')
 
   useEffect(() => {
     const timeoutId = window.setTimeout(() => {
@@ -91,6 +100,7 @@ export function AdminProducts() {
         }
 
         setProducts(result.products)
+        setSelectedProductIds(new Set())
         setTotal(result.total)
         setTotalPages(result.totalPages)
         setStatus('success')
@@ -205,117 +215,193 @@ export function AdminProducts() {
     }
   }
 
+  const selectableProductIds = products
+    .filter((product) => product.archivedAt === null)
+    .map((product) => product.id)
+
+  const allCurrentPageSelected =
+    selectableProductIds.length > 0 &&
+    selectableProductIds.every((productId) =>
+      selectedProductIds.has(productId),
+    )
+
+  function handleToggleProductSelection(
+    productId: string,
+  ) {
+    setSelectedProductIds((currentIds) => {
+      const nextIds = new Set(currentIds)
+
+      if (nextIds.has(productId)) {
+        nextIds.delete(productId)
+      } else {
+        nextIds.add(productId)
+      }
+
+      return nextIds
+    })
+
+    setSuccessMessage('')
+  }
+
+  function handleToggleCurrentPageSelection() {
+    setSelectedProductIds((currentIds) => {
+      const nextIds = new Set(currentIds)
+
+      if (allCurrentPageSelected) {
+        selectableProductIds.forEach((productId) => {
+          nextIds.delete(productId)
+        })
+      } else {
+        selectableProductIds.forEach((productId) => {
+          nextIds.add(productId)
+        })
+      }
+
+      return nextIds
+    })
+
+    setSuccessMessage('')
+  }
+
+  async function handleBulkPublication(
+    published: boolean,
+  ) {
+    const productIds = Array.from(selectedProductIds)
+
+    if (productIds.length === 0 || isBulkUpdating) {
+      return
+    }
+
+    const actionText = published
+      ? 'publicar'
+      : 'ocultar'
+
+    const confirmed = window.confirm(
+      `${actionText === 'publicar' ? 'Publicar' : 'Ocultar'} ${
+        productIds.length
+      } produto(s) selecionado(s)?`,
+    )
+
+    if (!confirmed) {
+      return
+    }
+
+    setIsBulkUpdating(true)
+    setErrorMessage('')
+    setSuccessMessage('')
+
+    try {
+      await setAdminProductsPublished(
+        productIds,
+        published,
+      )
+
+      setProducts((currentProducts) =>
+        currentProducts.map((product) =>
+          selectedProductIds.has(product.id) &&
+          product.archivedAt === null
+            ? {
+                ...product,
+                published,
+              }
+            : product,
+        ),
+      )
+
+      setSelectedProductIds(new Set())
+
+      setSuccessMessage(
+        published
+          ? `${productIds.length} produto(s) publicado(s).`
+          : `${productIds.length} produto(s) ocultado(s).`,
+      )
+
+      if (publicationFilter !== 'all') {
+        setRefreshKey((currentValue) => currentValue + 1)
+      }
+    } catch (error) {
+      setErrorMessage(
+        error instanceof Error
+          ? error.message
+          : 'Não foi possível alterar os produtos selecionados.',
+      )
+    } finally {
+      setIsBulkUpdating(false)
+    }
+  }
+
   return (
-    <main className="admin-dashboard">
-      <header className="admin-dashboard__header">
-        <div>
-          <p className="eyebrow">Klayton Representações</p>
-          <h1>Gestão de produtos</h1>
-          <p>{user?.email}</p>
-        </div>
-
-        <button
-          className="button button--primary"
-          type="button"
-          onClick={() => void signOut()}
+    <AdminShell
+      eyebrow="Catálogo"
+      title="Produtos"
+      description="Pesquise, publique e organize os produtos disponíveis no site."
+      action={
+        <Link
+          className="ds-button ds-button--primary"
+          to="/admin/produtos/novo"
         >
-          Sair
-        </button>
-      </header>
+          Novo produto
+        </Link>
+      }
+    >
 
-      <div className="admin-dashboard__layout">
-        <aside className="admin-sidebar">
-          <nav aria-label="Navegação administrativa">
-            <Link
-              className="admin-sidebar__link"
-              to="/admin/dashboard"
+      <AdminProductsToolbar
+        searchValue={searchInput}
+        publicationFilter={publicationFilter}
+        onSearchChange={setSearchInput}
+        onPublicationFilterChange={
+          handlePublicationFilter
+        }
+      />
+
+          {selectedProductIds.size > 0 && (
+            <div
+              className="admin-products__bulk-toolbar"
+              role="region"
+              aria-label="Ações para produtos selecionados"
             >
-              Visão geral
-            </Link>
+              <strong>
+                {selectedProductIds.size} produto(s) selecionado(s)
+              </strong>
 
-            <Link
-              className="admin-sidebar__link admin-sidebar__link--active"
-              to="/admin/produtos"
-            >
-              Produtos
-            </Link>
+              <div className="admin-products__bulk-actions">
+                <button
+                  type="button"
+                  disabled={isBulkUpdating}
+                  onClick={() =>
+                    void handleBulkPublication(true)
+                  }
+                >
+                  {isBulkUpdating
+                    ? 'Processando…'
+                    : 'Publicar selecionados'}
+                </button>
 
-            <Link
-              className="admin-sidebar__link"
-              to="/admin/produtos/novo"
-            >
-              Novo produto
-            </Link>
+                <button
+                  type="button"
+                  disabled={isBulkUpdating}
+                  onClick={() =>
+                    void handleBulkPublication(false)
+                  }
+                >
+                  {isBulkUpdating
+                    ? 'Processando…'
+                    : 'Ocultar selecionados'}
+                </button>
 
-            <Link
-              className="admin-sidebar__link"
-              to="/admin/importacoes"
-            >
-              Importar catálogo
-            </Link>
-
-            <Link
-              className="admin-sidebar__link"
-              to="/admin/pedidos"
-            >
-              Pedidos
-            </Link>
-          </nav>
-
-        </aside>
-
-        <section className="admin-dashboard__content">
-          <header className="admin-products__heading">
-            <div>
-              <p className="eyebrow">Catálogo</p>
-              <h2>Produtos cadastrados</h2>
-              <p>
-                Pesquise, confira e controle o que aparece no site.
-              </p>
+                <button
+                  className="admin-products__bulk-clear"
+                  type="button"
+                  disabled={isBulkUpdating}
+                  onClick={() =>
+                    setSelectedProductIds(new Set())
+                  }
+                >
+                  Limpar seleção
+                </button>
+              </div>
             </div>
-
-            <Link
-              className="button button--primary"
-              to="/admin/produtos/novo"
-            >
-              Novo produto
-            </Link>
-          </header>
-
-          <div className="admin-products__toolbar">
-            <div className="admin-products__search">
-              <label htmlFor="admin-product-search">
-                Buscar produto
-              </label>
-
-              <input
-                id="admin-product-search"
-                type="search"
-                placeholder="Nome ou referência/SKU"
-                value={searchInput}
-                onChange={(event) =>
-                  setSearchInput(event.target.value)
-                }
-              />
-            </div>
-
-            <div className="admin-products__filter">
-              <label htmlFor="admin-publication-filter">
-                Publicação
-              </label>
-
-              <select
-                id="admin-publication-filter"
-                value={publicationFilter}
-                onChange={handlePublicationFilter}
-              >
-                <option value="all">Todos ativos</option>
-                <option value="published">Publicados</option>
-                <option value="draft">Não publicados</option>
-                <option value="archived">Arquivados</option>
-              </select>
-            </div>
-          </div>
+          )}
 
           <div className="admin-products__result-summary">
             <p aria-live="polite">
@@ -328,6 +414,15 @@ export function AdminProducts() {
               Página {page} de {totalPages}
             </span>
           </div>
+
+          {successMessage && (
+            <div
+              className="admin-dashboard__feedback admin-dashboard__feedback--success"
+              role="status"
+            >
+              {successMessage}
+            </div>
+          )}
 
           {errorMessage && (
             <div
@@ -356,6 +451,23 @@ export function AdminProducts() {
               <table className="admin-products__table">
                 <thead>
                   <tr>
+                    <th
+                      className="admin-products__selection-column"
+                      scope="col"
+                    >
+                      <input
+                        type="checkbox"
+                        aria-label="Selecionar todos os produtos desta página"
+                        checked={allCurrentPageSelected}
+                        disabled={
+                          selectableProductIds.length === 0 ||
+                          isBulkUpdating
+                        }
+                        onChange={
+                          handleToggleCurrentPageSelection
+                        }
+                      />
+                    </th>
                     <th scope="col">Produto</th>
                     <th scope="col">Marca</th>
                     <th scope="col">Categoria</th>
@@ -369,6 +481,23 @@ export function AdminProducts() {
                 <tbody>
                   {products.map((product) => (
                     <tr key={product.id}>
+                      <td className="admin-products__selection-column">
+                        <input
+                          type="checkbox"
+                          aria-label={`Selecionar ${product.name}`}
+                          checked={selectedProductIds.has(product.id)}
+                          disabled={
+                            product.archivedAt !== null ||
+                            isBulkUpdating
+                          }
+                          onChange={() =>
+                            handleToggleProductSelection(
+                              product.id,
+                            )
+                          }
+                        />
+                      </td>
+
                       <td>
                         <strong>{product.name}</strong>
                         <span>
@@ -494,8 +623,6 @@ export function AdminProducts() {
               Próxima página
             </button>
           </nav>
-        </section>
-      </div>
-    </main>
+    </AdminShell>
   )
 }

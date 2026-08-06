@@ -4,23 +4,24 @@ import { CatalogSection } from '../sections/CatalogSection'
 
 export function CatalogPage() {
   return (
-    <div className="site-shell">
+    <div className="site-shell catalog-page-v2">
       <Seo
         title="Catálogo de produtos | Klayton Representações"
         description="Pesquise produtos por nome, referência, marca, categoria e forma de venda no catálogo da Klayton Representações."
       />
+
       <SiteHeader />
 
-      <main className="public-page">
-        <header className="public-page__intro">
-          <div className="container">
-            <p className="eyebrow">Catálogo completo</p>
+      <main>
+        <header className="catalog-page-v2__intro">
+          <div className="ds-container">
+            <p className="ds-kicker">Catálogo comercial</p>
 
-            <h1>Encontre os produtos para o seu estabelecimento.</h1>
+            <h1>Encontre o que sua loja precisa.</h1>
 
             <p>
-              Pesquise por nome ou referência, filtre os resultados e adicione
-              os produtos desejados à sacola.
+              Pesquise entre os produtos disponíveis e envie
+              sua solicitação pelo WhatsApp.
             </p>
           </div>
         </header>

@@ -1,4 +1,7 @@
-import { formatProductPrice, getSaleUnitLabel } from '../../lib/catalog'
+import {
+  formatProductPrice,
+  getSaleUnitLabel,
+} from '../../lib/catalog'
 import type { Product } from '../../types/catalog'
 
 interface ProductCardProps {
@@ -10,98 +13,87 @@ export function ProductCard({
   product,
   onAddToCart,
 }: ProductCardProps) {
-  const saleUnitLabel = getSaleUnitLabel(product)
   const priceLabel = formatProductPrice(product)
+  const saleUnitLabel = getSaleUnitLabel(product)
 
   return (
-    <article className="product-card">
-      <div className="product-card__image">
+    <article className="catalog-product">
+      <div className="catalog-product__media">
         {product.imageUrl ? (
           <img
             src={product.imageUrl}
             alt={`Imagem do produto ${product.name}`}
             loading="lazy"
+            width="480"
+            height="480"
           />
         ) : (
-          <div className="product-card__image-placeholder" aria-hidden="true">
+          <div
+            className="catalog-product__placeholder"
+            aria-hidden="true"
+          >
             <span>Imagem em preparação</span>
           </div>
         )}
 
-        <div className="product-card__badges">
-          {product.featured && (
-            <span className="product-card__badge">Destaque</span>
-          )}
+        {(product.featured || product.isNew) && (
+          <div className="catalog-product__badges">
+            {product.featured && (
+              <span>Destaque</span>
+            )}
 
-          {product.isNew && (
-            <span className="product-card__badge">Novidade</span>
-          )}
-        </div>
+            {product.isNew && (
+              <span>Novidade</span>
+            )}
+          </div>
+        )}
       </div>
 
-      <div className="product-card__content">
-        <div className="product-card__metadata">
-          <span>{product.brand}</span>
-          <span>{product.category}</span>
+      <div className="catalog-product__body">
+        <div className="catalog-product__identity">
+          <span className="catalog-product__brand">
+            {product.brand}
+          </span>
+
+          <h3 title={product.name}>
+            {product.name}
+          </h3>
+
+          <p className="catalog-product__reference">
+            {product.sku
+              ? `Ref. ${product.sku}`
+              : `Venda por ${saleUnitLabel}`}
+          </p>
         </div>
 
-        <h3 className="product-card__title">{product.name}</h3>
-
-        {product.sku && (
-          <p className="product-card__sku">Referência: {product.sku}</p>
-        )}
-
-        {product.shortDescription && (
-          <p className="product-card__description">
-            {product.shortDescription}
-          </p>
-        )}
-
-        <dl className="product-card__commercial-data">
-          <div>
-            <dt>Venda</dt>
-            <dd>Por {saleUnitLabel}</dd>
-          </div>
-
-          {product.unitsPerPackage && (
-            <div>
-              <dt>Conteúdo</dt>
-              <dd>
-                {product.unitsPerPackage}{' '}
-                {product.unitsPerPackage === 1 ? 'unidade' : 'unidades'}
-              </dd>
-            </div>
-          )}
-
-          {product.minimumQuantity && product.minimumQuantity > 1 && (
-            <div>
-              <dt>Mínimo</dt>
-              <dd>
-                {product.minimumQuantity} {saleUnitLabel}
-                {product.minimumQuantity > 1 ? 's' : ''}
-              </dd>
-            </div>
-          )}
-        </dl>
-
-        <div className="product-card__footer">
-          <div>
-            <span className="product-card__price">{priceLabel}</span>
+        <div className="catalog-product__purchase">
+          <div className="catalog-product__price-group">
+            <strong>{priceLabel}</strong>
 
             {product.priceMode === 'visible' && (
-              <span className="product-card__price-unit">
-                por {saleUnitLabel}
-              </span>
+              <span>por {saleUnitLabel}</span>
             )}
           </div>
 
           <button
-            className="button button--primary product-card__button"
+            className="catalog-product__add"
             type="button"
             disabled={!product.available}
+            aria-label={
+              product.available
+                ? `Adicionar ${product.name} à sacola`
+                : `${product.name} está indisponível`
+            }
             onClick={() => onAddToCart?.(product)}
           >
-            {product.available ? 'Adicionar' : 'Indisponível'}
+            {product.available ? (
+              <>
+                <span aria-hidden="true">+</span>
+                <span>Adicionar</span>
+              </>
+            ) : (
+              'Indisponível'
+            )}
           </button>
         </div>
       </div>

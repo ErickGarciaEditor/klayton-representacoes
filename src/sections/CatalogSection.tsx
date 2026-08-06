@@ -340,34 +340,32 @@ export function CatalogSection() {
     updateFilter('venda', event.target.value)
   }
 
+  const hasActiveFilters =
+    Boolean(currentSearch) ||
+    Boolean(selectedCategory) ||
+    Boolean(selectedBrand) ||
+    selectedSaleUnit !== 'all'
+
+  function clearFilters() {
+    setSearchInput('')
+    setSearchParams({
+      pagina: '1',
+    })
+  }
+
   return (
-    <section className="catalog-section" id="catalogo">
-      <div className="container">
-        <header className="catalog-section__header">
-          <div>
-            <p className="eyebrow">Catálogo comercial</p>
-
-            <h2 className="catalog-section__title">
-              Encontre os produtos disponíveis para sua loja.
-            </h2>
-          </div>
-
-          <p className="catalog-section__description">
-            Pesquise por nome, marca ou referência e monte sua
-            solicitação de pedido de forma organizada.
-          </p>
-        </header>
-
-        <div className="catalog-toolbar">
-          <div className="catalog-search">
+    <section className="catalog-v2" id="catalogo">
+      <div className="ds-container">
+        <div className="catalog-v2__toolbar">
+          <div className="catalog-v2__search">
             <label
-              className="catalog-search__label"
+              className="catalog-v2__label"
               htmlFor="catalog-search"
             >
               Buscar produtos
             </label>
 
-            <div className="catalog-search__field">
+            <div className="catalog-v2__search-field">
               <svg
                 aria-hidden="true"
                 viewBox="0 0 24 24"
@@ -395,7 +393,7 @@ export function CatalogSection() {
             </div>
           </div>
 
-          <div className="catalog-select">
+          <div className="catalog-v2__select">
             <label htmlFor="catalog-brand">
               Marca
             </label>
@@ -418,7 +416,7 @@ export function CatalogSection() {
             </select>
           </div>
 
-          <div className="catalog-select">
+          <div className="catalog-v2__select">
             <label htmlFor="sale-unit">
               Forma de venda
             </label>
@@ -441,13 +439,13 @@ export function CatalogSection() {
         </div>
 
         <div
-          className="catalog-categories"
+          className="catalog-v2__categories"
           aria-label="Categorias do catálogo"
         >
           <button
-            className={`catalog-category${
+            className={`catalog-v2__category${
               selectedCategory === ''
-                ? ' catalog-category--active'
+                ? ' catalog-v2__category--active'
                 : ''
             }`}
             type="button"
@@ -465,9 +463,9 @@ export function CatalogSection() {
 
             return (
               <button
-                className={`catalog-category${
+                className={`catalog-v2__category${
                   isSelected
-                    ? ' catalog-category--active'
+                    ? ' catalog-v2__category--active'
                     : ''
                 }`}
                 type="button"
@@ -486,34 +484,37 @@ export function CatalogSection() {
           })}
         </div>
 
-        <div className="catalog-results-header">
-          <p>
-            <strong>Produtos</strong>
-
-            <span>
-              {status === 'success'
-                ? `Página ${currentPage} de ${totalPages}`
-                : 'Carregando informações do catálogo.'}
-            </span>
-          </p>
-
-          <span
-            className="catalog-results-header__count"
-            aria-live="polite"
+        {hasActiveFilters && (
+          <button
+            className="catalog-v2__clear"
+            type="button"
+            onClick={clearFilters}
           >
+            Limpar filtros
+          </button>
+        )}
+
+        <div className="catalog-v2__results">
+          <p aria-live="polite">
             {status === 'success'
               ? `${totalProducts.toLocaleString('pt-BR')} ${
                   totalProducts === 1
-                    ? 'produto encontrado'
-                    : 'produtos encontrados'
+                    ? 'produto'
+                    : 'produtos'
                 }`
-              : 'Carregando…'}
-          </span>
+              : 'Carregando produtos…'}
+          </p>
+
+          {status === 'success' && (
+            <span className="catalog-v2__count">
+              Página {currentPage} de {totalPages}
+            </span>
+          )}
         </div>
 
         {status === 'loading' && (
           <div
-            className="catalog-feedback"
+            className="catalog-v2__feedback"
             role="status"
           >
             Carregando produtos…

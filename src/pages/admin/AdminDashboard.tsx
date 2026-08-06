@@ -1,6 +1,6 @@
-import { Link } from 'react-router'
 import { useEffect, useState } from 'react'
-import { useAuth } from '../../auth/useAuth'
+import { Link } from 'react-router'
+import { AdminShell } from '../../components/admin/AdminShell'
 import {
   getAdminDashboardStats,
   type AdminDashboardStats,
@@ -18,19 +18,25 @@ const initialStats: AdminDashboardStats = {
 }
 
 export function AdminDashboard() {
-  const { user, signOut } = useAuth()
   const [stats, setStats] =
     useState<AdminDashboardStats>(initialStats)
+
   const [status, setStatus] =
     useState<LoadingState>('loading')
-  const [errorMessage, setErrorMessage] = useState('')
+
+  const [errorMessage, setErrorMessage] =
+    useState('')
 
   useEffect(() => {
     let isCurrent = true
 
     async function loadStats() {
+      setStatus('loading')
+      setErrorMessage('')
+
       try {
-        const result = await getAdminDashboardStats()
+        const result =
+          await getAdminDashboardStats()
 
         if (!isCurrent) {
           return
@@ -48,6 +54,7 @@ export function AdminDashboard() {
             ? error.message
             : 'Não foi possível carregar o painel.',
         )
+
         setStatus('error')
       }
     }
@@ -61,155 +68,128 @@ export function AdminDashboard() {
 
   const dashboardCards = [
     {
-      label: 'Produtos',
+      label: 'Produtos cadastrados',
       value: stats.totalProducts,
-      description: 'Total cadastrado no catálogo.',
+      helper: 'Total salvo no catálogo.',
     },
     {
       label: 'Publicados',
       value: stats.publishedProducts,
-      description: 'Visíveis no site público.',
+      helper: 'Visíveis para os clientes.',
     },
     {
       label: 'Não publicados',
       value: stats.draftProducts,
-      description: 'Disponíveis apenas no painel.',
+      helper: 'Ocultos do site público.',
     },
     {
       label: 'Categorias',
       value: stats.categories,
-      description: 'Estrutura atual do catálogo.',
+      helper: 'Categorias ativas.',
     },
     {
       label: 'Marcas',
       value: stats.brands,
-      description: 'Marcas cadastradas no banco.',
+      helper: 'Marcas cadastradas.',
     },
     {
       label: 'Solicitações',
       value: stats.orders,
-      description: 'Pedidos registrados no sistema.',
+      helper: 'Pedidos recebidos.',
     },
   ]
 
   return (
-    <main className="admin-dashboard">
-      <header className="admin-dashboard__header">
-        <div>
-          <p className="eyebrow">Klayton Representações</p>
-          <h1>Painel administrativo</h1>
-          <p>{user?.email}</p>
-        </div>
-
-        <button
-          className="button button--primary"
-          type="button"
-          onClick={() => void signOut()}
+    <AdminShell
+      eyebrow="Visão geral"
+      title="Painel administrativo"
+      description="Acompanhe o catálogo e acesse rapidamente as principais áreas."
+      action={
+        <Link
+          className="ds-button ds-button--primary"
+          to="/admin/produtos/novo"
         >
-          Sair
-        </button>
-      </header>
+          Novo produto
+        </Link>
+      }
+    >
+      {status === 'loading' && (
+        <div
+          className="admin-v2-feedback"
+          role="status"
+        >
+          Carregando indicadores…
+        </div>
+      )}
 
-      <div className="admin-dashboard__layout">
-        <aside className="admin-sidebar">
-          <nav aria-label="Navegação administrativa">
-            <a
-              className="admin-sidebar__link admin-sidebar__link--active"
-              href="/admin/dashboard"
-            >
-              Visão geral
-            </a>
+      {status === 'error' && (
+        <div
+          className="admin-v2-feedback admin-v2-feedback--error"
+          role="alert"
+        >
+          <strong>Não foi possível carregar o painel.</strong>
+          <span>{errorMessage}</span>
+        </div>
+      )}
 
-            <Link
-              className="admin-sidebar__link"
-              to="/admin/produtos"
-            >
-              Produtos
-            </Link>
+      {status === 'success' && (
+        <>
+          <section
+            className="admin-v2-stats"
+            aria-label="Indicadores do catálogo"
+          >
+            {dashboardCards.map((card) => (
+              <article
+                className="admin-v2-stat"
+                key={card.label}
+              >
+                <span>{card.label}</span>
 
-            <Link
-              className="admin-sidebar__link"
-              to="/admin/produtos/novo"
-            >
-              Novo produto
-            </Link>
+                <strong>
+                  {card.value.toLocaleString('pt-BR')}
+                </strong>
 
-            <Link
-              className="admin-sidebar__link"
-              to="/admin/importacoes"
-            >
-              Importar catálogo
-            </Link>
-
-            <Link
-              className="admin-sidebar__link"
-              to="/admin/pedidos"
-            >
-              Pedidos
-            </Link>
-          </nav>
-
-          <p className="admin-sidebar__note">
-            As próximas áreas serão liberadas por etapas.
-          </p>
-        </aside>
-
-        <section className="admin-dashboard__content">
-          <header className="admin-dashboard__section-heading">
-            <div>
-              <p className="eyebrow">Visão geral</p>
-              <h2>Resumo do catálogo</h2>
-            </div>
-
-            <a className="button button--secondary" href="/">
-              Ver site público
-            </a>
-          </header>
-
-          {status === 'loading' && (
-            <div className="admin-dashboard__feedback" role="status">
-              Carregando indicadores…
-            </div>
-          )}
-
-          {status === 'error' && (
-            <div
-              className="admin-dashboard__feedback admin-dashboard__feedback--error"
-              role="alert"
-            >
-              <strong>Não foi possível carregar o painel.</strong>
-              <span>{errorMessage}</span>
-            </div>
-          )}
-
-          {status === 'success' && (
-            <div className="admin-stats">
-              {dashboardCards.map((card) => (
-                <article className="admin-stat" key={card.label}>
-                  <span className="admin-stat__label">
-                    {card.label}
-                  </span>
-
-                  <strong className="admin-stat__value">
-                    {card.value.toLocaleString('pt-BR')}
-                  </strong>
-
-                  <p>{card.description}</p>
-                </article>
-              ))}
-            </div>
-          )}
-
-          <section className="admin-next-step">
-            <p className="eyebrow">Próxima etapa</p>
-            <h2>Gestão de produtos</h2>
-            <p>
-              O próximo módulo permitirá pesquisar, editar, publicar,
-              despublicar e cadastrar novos produtos.
-            </p>
+                <p>{card.helper}</p>
+              </article>
+            ))}
           </section>
-        </section>
-      </div>
-    </main>
+
+          <section className="admin-v2-quick-actions">
+            <header>
+              <div>
+                <p>Acesso rápido</p>
+                <h2>O que você precisa fazer?</h2>
+              </div>
+            </header>
+
+            <div className="admin-v2-quick-actions__grid">
+              <Link to="/admin/produtos">
+                <strong>Gerenciar produtos</strong>
+                <span>
+                  Pesquisar, editar, publicar ou arquivar.
+                </span>
+                <i aria-hidden="true">→</i>
+              </Link>
+
+              <Link to="/admin/importacoes">
+                <strong>Importar catálogo</strong>
+                <span>
+                  Adicionar produtos a partir de novos PDFs.
+                </span>
+                <i aria-hidden="true">→</i>
+              </Link>
+
+              <Link to="/admin/pedidos">
+                <strong>Ver solicitações</strong>
+                <span>
+                  Consultar pedidos e histórico de atendimento.
+                </span>
+                <i aria-hidden="true">→</i>
+              </Link>
+            </div>
+          </section>
+        </>
+      )}
+    </AdminShell>
   )
 }

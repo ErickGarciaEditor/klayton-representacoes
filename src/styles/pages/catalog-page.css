@@ -1,0 +1,52 @@
+/* =========================================================
+   Página do catálogo V2
+   ========================================================= */
+
+.catalog-page-v2 {
+  min-height: 100vh;
+  background: var(--ds-color-canvas);
+}
+
+.catalog-page-v2__intro {
+  border-bottom: var(--ds-border-default);
+  background: var(--ds-color-surface);
+  padding-block:
+    clamp(var(--ds-space-10), 6vw, var(--ds-space-16));
+}
+
+.catalog-page-v2__intro h1 {
+  max-width: 18ch;
+  margin: var(--ds-space-3) 0 0;
+  color: var(--ds-color-ink);
+  font-size: clamp(2.25rem, 4.5vw, 4rem);
+  font-weight: var(--ds-font-weight-bold);
+  letter-spacing: -0.05em;
+  line-height: 1;
+  text-wrap: balance;
+}
+
+.catalog-page-v2__intro p:last-child {
+  max-width: 38rem;
+  margin: var(--ds-space-4) 0 0;
+  color: var(--ds-color-ink-soft);
+  font-size: var(--ds-font-size-md);
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
+@media (max-width: 560px) {
+  .catalog-page-v2__intro {
+    padding-block:
+      var(--ds-space-8)
+      var(--ds-space-10);
+  }
+
+  .catalog-page-v2__intro h1 {
+    max-width: 12ch;
+    font-size: clamp(2.25rem, 11vw, 3.25rem);
+  }
+
+  .catalog-page-v2__intro p:last-child {
+    font-size: var(--ds-font-size-sm);
+  }
+}
