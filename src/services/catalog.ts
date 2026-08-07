@@ -316,3 +316,57 @@ export async function getPublicProducts({
     currentPage: safePage,
   }
 }
+
+export async function getFeaturedPublicProducts(
+  limit = 8,
+): Promise<Product[]> {
+  const safeLimit = Math.min(
+    Math.max(Math.trunc(limit), 1),
+    12,
+  )
+
+  const { data, error } = await supabase
+    .from('products')
+    .select(
+      `
+        id,
+        name,
+        slug,
+        sku,
+        variant,
+        short_description,
+        sale_unit,
+        custom_sale_unit,
+        units_per_package,
+        minimum_quantity,
+        price_mode,
+        price_in_cents,
+        available,
+        published,
+        featured,
+        is_new,
+        brand:brands(name),
+        category:categories(name),
+        images:product_images(
+          storage_path,
+          sort_order
+        )
+      `,
+    )
+    .eq('published', true)
+    .eq('available', true)
+    .eq('featured', true)
+    .is('archived_at', null)
+    .order('name', { ascending: true })
+    .limit(safeLimit)
+
+  if (error) {
+    throw new Error(
+      `Não foi possível carregar os destaques: ${error.message}`,
+    )
+  }
+
+  return ((data ?? []) as ProductDatabaseRow[]).map(
+    mapProduct,
+  )
+}

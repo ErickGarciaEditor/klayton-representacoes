@@ -23,6 +23,7 @@ export function HomeProcessSection() {
   return (
     <section
       className="home-process-v2"
+      id="como-comprar"
       aria-labelledby="home-process-title"
     >
       <div className="ds-container">

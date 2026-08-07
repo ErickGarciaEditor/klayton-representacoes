@@ -1,45 +1,65 @@
+import { Link } from 'react-router'
+
 export function SiteFooter() {
   const currentYear = new Date().getFullYear()
 
   return (
-    <footer className="site-footer-v2">
-      <div className="ds-container site-footer-v2__main">
-        <div className="site-footer-v2__brand">
-          <strong>Klayton</strong>
-          <span>Representações</span>
+    <footer className="ref-footer">
+      <div className="ref-container ref-footer__main">
+        <div className="ref-footer__brand">
+          <div className="ref-footer__mark">
+            K
+          </div>
+
+          <div>
+            <strong>Klayton</strong>
+            <span>Representações</span>
+          </div>
 
           <p>
-            Catálogo comercial e atendimento para lojistas
-            do Norte do Paraná.
+            Catálogo comercial para lojistas atendidos
+            no Norte do Paraná.
           </p>
         </div>
 
-        <nav aria-label="Navegação do rodapé">
-          <a href="/catalogo">
-            Catálogo
-          </a>
+        <div className="ref-footer__nav">
+          <div>
+            <strong>Navegação</strong>
 
-          <a href="/#marcas">
-            Marcas
-          </a>
+            <Link to="/catalogo">
+              Catálogo
+            </Link>
 
-          <a href="/#sobre">
-            Atendimento
-          </a>
+            <a href="/#categorias">
+              Categorias
+            </a>
 
-          <a href="/#contato">
-            Contato
-          </a>
-        </nav>
+            <a href="/#marcas">
+              Marcas
+            </a>
+          </div>
+
+          <div>
+            <strong>Atendimento</strong>
+
+            <a href="/#como-comprar">
+              Como comprar
+            </a>
+
+            <a href="/#contato">
+              Contato
+            </a>
+          </div>
+        </div>
       </div>
 
-      <div className="ds-container site-footer-v2__bottom">
+      <div className="ref-container ref-footer__bottom">
         <span>
           © {currentYear} Klayton Representações
         </span>
 
         <span>
-          Atendimento comercial no Norte do Paraná
+          Norte do Paraná
         </span>
       </div>
     </footer>

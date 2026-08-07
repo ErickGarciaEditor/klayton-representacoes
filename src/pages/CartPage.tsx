@@ -4,7 +4,7 @@ import { CartSection } from '../sections/CartSection'
 
 export function CartPage() {
   return (
-    <div className="site-shell">
+    <div className="site-shell cart-page-commerce">
       <Seo
         title="Sacola de produtos | Klayton Representações"
         description="Revise os produtos selecionados e envie sua solicitação comercial para a Klayton Representações."
