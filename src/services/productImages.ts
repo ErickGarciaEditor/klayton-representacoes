@@ -60,7 +60,7 @@ function getFileExtension(file: File): string {
   return extensionsByMimeType[file.type] ?? 'jpg'
 }
 
-function validateImageFile(file: File): void {
+export function validateAdminProductImageFile(file: File): void {
   if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
     throw new Error(
       'Formato não permitido. Envie uma imagem JPG, PNG ou WebP.',
@@ -140,7 +140,7 @@ export async function uploadAdminProductImage(
   productName: string,
   file: File,
 ): Promise<AdminProductImage> {
-  validateImageFile(file)
+  validateAdminProductImageFile(file)
 
   const extension = getFileExtension(file)
   const storagePath =

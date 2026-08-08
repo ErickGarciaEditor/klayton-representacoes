@@ -1,0 +1,29 @@
+{
+  "name": "Klayton Representações",
+  "short_name": "Klayton",
+  "description": "Catálogo comercial B2B da Klayton Representações.",
+  "lang": "pt-BR",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f7f8fa",
+  "theme_color": "#061c3a",
+  "icons": [
+    { "src": "/pwa/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/pwa/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/pwa/icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "/pwa/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "/pwa/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/pwa/icon-maskable.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Catálogo", "short_name": "Catálogo", "url": "/catalogo" },
+    { "name": "Sacola", "short_name": "Sacola", "url": "/sacola" },
+    { "name": "Atendimento", "short_name": "Atendimento", "url": "/atendimento" },
+    { "name": "Painel administrativo", "short_name": "Admin", "url": "/admin/dashboard" },
+    { "name": "Produtos", "short_name": "Produtos", "url": "/admin/produtos" },
+    { "name": "Importações", "short_name": "Importações", "url": "/admin/importacoes" },
+    { "name": "Pedidos", "short_name": "Pedidos", "url": "/admin/pedidos" }
+  ]
+}

@@ -5,7 +5,7 @@ import {
 } from '../lib/catalog'
 import { supabase } from '../lib/supabase'
 
-const KLAYTON_WHATSAPP_NUMBER = '554396866714'
+export const KLAYTON_WHATSAPP_NUMBER = '554396866714'
 
 export interface PublicOrderCustomer {
   name: string

@@ -2,6 +2,7 @@ import {
   useEffect,
   useMemo,
   useState,
+  useRef,
   type ChangeEvent,
 } from 'react'
 import { useSearchParams } from 'react-router'
@@ -88,7 +89,15 @@ function getVisiblePages(
   )
 }
 
-export function CatalogSection() {
+interface CatalogSectionProps {
+  title?: string
+  subtitle?: string
+}
+
+export function CatalogSection({
+  title = 'Catálogo de produtos',
+  subtitle = 'Encontre produtos por nome, referência, marca ou categoria.',
+}: CatalogSectionProps) {
   const { addItem } = useCart()
   const [searchParams, setSearchParams] = useSearchParams()
 
@@ -135,6 +144,7 @@ export function CatalogSection() {
 
   const [isFiltersOpen, setIsFiltersOpen] =
     useState(false)
+  const filterCloseButtonRef = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
     let isCurrent = true
@@ -299,9 +309,13 @@ export function CatalogSection() {
     }
 
     window.addEventListener('keydown', handleEscape)
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    filterCloseButtonRef.current?.focus()
 
     return () => {
       window.removeEventListener('keydown', handleEscape)
+      document.body.style.overflow = previousOverflow
     }
   }, [isFiltersOpen])
 
@@ -506,6 +520,10 @@ export function CatalogSection() {
       id="catalogo"
     >
       <div className="k3-container">
+        <header className="k3-catalog__editorial-heading">
+          <h1>{title}</h1>
+          <p>{subtitle}</p>
+        </header>
         <div className="k3-catalog__search-row">
           <div className="k3-catalog__search">
             <svg
@@ -695,7 +713,11 @@ export function CatalogSection() {
                   Não foi possível carregar o catálogo.
                 </strong>
 
-                <p>{errorMessage}</p>
+                <p>
+                  {navigator.onLine
+                    ? errorMessage
+                    : 'Conexão necessária para carregar produtos e filtros.'}
+                </p>
               </div>
             )}
 
@@ -821,6 +843,7 @@ export function CatalogSection() {
             </div>
 
             <button
+              ref={filterCloseButtonRef}
               type="button"
               aria-label="Fechar filtros"
               onClick={closeFilters}

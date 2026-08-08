@@ -27,6 +27,7 @@ interface AdminProductDatabaseRow {
   archived_at: string | null
   brand: RelatedName | RelatedName[] | null
   category: RelatedName | RelatedName[] | null
+  images: { storage_path: string; sort_order: number }[] | null
 }
 
 export interface AdminProductListItem {
@@ -43,6 +44,7 @@ export interface AdminProductListItem {
   featured: boolean
   isNew: boolean
   archivedAt: string | null
+  imageUrl: string | null
 }
 
 interface GetAdminProductsParams {
@@ -103,7 +105,8 @@ export async function getAdminProducts({
         is_new,
         archived_at,
         brand:brands(name),
-        category:categories(name)
+        category:categories(name),
+        images:product_images(storage_path, sort_order)
       `,
       {
         count: 'exact',
@@ -160,6 +163,16 @@ export async function getAdminProducts({
       featured: row.featured,
       isNew: row.is_new,
       archivedAt: row.archived_at,
+      imageUrl: row.images?.length
+        ? supabase.storage
+            .from('product-images')
+            .getPublicUrl(
+              [...row.images].sort(
+                (first, second) =>
+                  first.sort_order - second.sort_order,
+              )[0].storage_path,
+            ).data.publicUrl
+        : null,
     })),
     total,
     totalPages: Math.max(
@@ -189,6 +202,78 @@ export async function setAdminProductPublished(
 export interface AdminSelectOption {
   id: string
   name: string
+}
+
+export interface CreatedAdminBrand extends AdminSelectOption {
+  created: boolean
+}
+
+function normalizeBrandName(value: string): string {
+  return value.trim().replace(/\s+/g, ' ').slice(0, 120)
+}
+
+function normalizeBrandComparison(value: string): string {
+  return normalizeBrandName(value)
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLocaleLowerCase('pt-BR')
+}
+
+export async function createAdminBrand(
+  nameInput: string,
+): Promise<CreatedAdminBrand> {
+  const name = normalizeBrandName(nameInput)
+
+  if (name.length < 2) {
+    throw new Error('Informe um nome de marca com pelo menos 2 caracteres.')
+  }
+
+  const { data: existingBrands, error: searchError } = await supabase
+    .from('brands')
+    .select('id, name, active')
+    .limit(2000)
+
+  if (searchError) {
+    throw new Error(`Não foi possível verificar as marcas: ${searchError.message}`)
+  }
+
+  const comparisonName = normalizeBrandComparison(name)
+  const existingBrand = existingBrands?.find(
+    (brand) => normalizeBrandComparison(brand.name) === comparisonName,
+  )
+
+  if (existingBrand) {
+    if (!existingBrand.active) {
+      throw new Error('Essa marca já existe, mas está inativa. Reative-a antes de utilizá-la.')
+    }
+
+    return {
+      id: existingBrand.id,
+      name: existingBrand.name,
+      created: false,
+    }
+  }
+
+  const slugBase = name
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLocaleLowerCase('pt-BR')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 70)
+
+  const slug = `${slugBase || 'marca'}-${crypto.randomUUID().slice(0, 8)}`
+  const { data, error } = await supabase
+    .from('brands')
+    .insert({ name, slug, active: true })
+    .select('id, name')
+    .single()
+
+  if (error) {
+    throw new Error(`Não foi possível criar a marca: ${error.message}`)
+  }
+
+  return { id: data.id, name: data.name, created: true }
 }
 
 export interface AdminProductFormData {
@@ -238,22 +323,30 @@ function centsToReais(value: number | null): string {
 }
 
 function reaisToCents(value: string): number | null {
-  const normalizedValue = value
-    .trim()
-    .replace(/\./g, '')
-    .replace(',', '.')
+  const input = value.trim().replace(/\s/g, '')
 
-  if (!normalizedValue) {
+  if (!input) {
     return null
   }
 
-  const parsedValue = Number(normalizedValue)
+  const normalizedValue = input.includes(',')
+    ? input.replace(/\./g, '').replace(',', '.')
+    : input
+  const match = /^(\d+)(?:\.(\d{1,2}))?$/.exec(normalizedValue)
 
-  if (!Number.isFinite(parsedValue) || parsedValue < 0) {
+  if (!match) {
     throw new Error('Informe um preço válido.')
   }
 
-  return Math.round(parsedValue * 100)
+  const reais = Number(match[1])
+  const centavos = Number((match[2] ?? '').padEnd(2, '0'))
+  const result = reais * 100 + centavos
+
+  if (!Number.isSafeInteger(result)) {
+    throw new Error('O preço informado é muito alto.')
+  }
+
+  return result
 }
 
 function optionalPositiveInteger(
@@ -548,7 +641,7 @@ export async function createAdminProduct(
       price_mode: product.priceMode,
       price_in_cents: priceInCents,
       available: product.available,
-      published: false,
+      published: product.published,
       featured: product.featured,
       is_new: product.isNew,
       source_catalog: null,

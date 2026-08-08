@@ -3,6 +3,7 @@ import {
   getSaleUnitLabel,
 } from '../../lib/catalog'
 import type { Product } from '../../types/catalog'
+import { ProductVisual } from './ProductVisual'
 
 interface ProductCardProps {
   product: Product
@@ -19,33 +20,7 @@ export function ProductCard({
   return (
     <article className="catalog-product k3-product-card">
       <div className="catalog-product__media k3-product-card__media">
-        {product.imageUrl ? (
-          <img
-            src={product.imageUrl}
-            alt={product.name}
-            loading="lazy"
-            width="480"
-            height="480"
-          />
-        ) : (
-          <div
-            className="k3-product-card__placeholder"
-            aria-hidden="true"
-          >
-            <svg viewBox="0 0 24 24">
-              <path
-                d="M4 5h16v14H4V5Zm3 10 3.5-4 2.5 3 2-2 3 3"
-                fill="none"
-                stroke="currentColor"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth="1.5"
-              />
-            </svg>
-
-            <span>Imagem em preparação</span>
-          </div>
-        )}
+        <ProductVisual product={product} imageAlt={product.name} />
 
         {(product.featured || product.isNew) && (
           <div className="k3-product-card__badges">

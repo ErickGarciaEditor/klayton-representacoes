@@ -7,13 +7,21 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
+    "images:dry-run": "node --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/dry-run-catalog-images.mjs",
+    "images:apply": "node --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/apply-catalog-images.mjs",
+    "images:review": "node --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/review-catalog-images.mjs",
+    "images:analyze-essencias": "node --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/analyze-essencias-images.mjs",
+    "images:audit-visuals": "node --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/audit-product-visuals.mjs",
     "preview": "vite preview"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.112.2",
+    "fast-png": "^8.0.0",
+    "pdfjs-dist": "^6.2.108",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "react-router": "^8.3.0",
+    "tesseract.js": "^7.0.0",
     "tus-js-client": "^4.3.1"
   },
   "devDependencies": {

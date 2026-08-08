@@ -1,9 +1,8 @@
-import { useEffect, useState, type FormEvent } from 'react'
-import { Navigate, useNavigate } from 'react-router'
+import { useState, type FormEvent } from 'react'
+import { Link, Navigate } from 'react-router'
 import { useAuth } from '../../auth/useAuth'
 
 export function AdminLogin() {
-  const navigate = useNavigate()
   const {
     user,
     isAdmin,
@@ -15,12 +14,6 @@ export function AdminLogin() {
   const [password, setPassword] = useState('')
   const [errorMessage, setErrorMessage] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
-
-  useEffect(() => {
-    if (!isLoading && user && isAdmin) {
-      navigate('/admin/dashboard', { replace: true })
-    }
-  }, [isAdmin, isLoading, navigate, user])
 
   if (!isLoading && user && isAdmin) {
     return <Navigate to="/admin/dashboard" replace />
@@ -45,10 +38,10 @@ export function AdminLogin() {
   return (
     <main className="admin-login">
       <section className="admin-login__panel">
-        <a className="admin-login__brand" href="/">
+        <Link className="admin-login__brand" to="/">
           <strong>Klayton</strong>
           <span>Representações</span>
-        </a>
+        </Link>
 
         <div className="admin-login__heading">
           <p className="eyebrow">Acesso restrito</p>
@@ -99,9 +92,9 @@ export function AdminLogin() {
           </button>
         </form>
 
-        <a className="admin-login__back" href="/">
+        <Link className="admin-login__back" to="/">
           Voltar ao site
-        </a>
+        </Link>
       </section>
     </main>
   )

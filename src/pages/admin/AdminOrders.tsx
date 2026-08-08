@@ -87,6 +87,7 @@ export function AdminOrders() {
   const [status, setStatus] =
     useState<LoadingState>('loading')
   const [errorMessage, setErrorMessage] = useState('')
+  const [successMessage, setSuccessMessage] = useState('')
 
   const [searchInput, setSearchInput] = useState('')
   const [debouncedSearch, setDebouncedSearch] =
@@ -242,8 +243,23 @@ export function AdminOrders() {
     order: AdminOrder,
     nextStatus: AdminOrderStatus,
   ) {
+    if (nextStatus === order.status) {
+      return
+    }
+
+    const confirmed = window.confirm(
+      `Alterar o pedido ${order.publicCode} de ` +
+      `“${statusLabels[order.status]}” para ` +
+      `“${statusLabels[nextStatus]}”?`,
+    )
+
+    if (!confirmed) {
+      return
+    }
+
     setUpdatingOrderId(order.id)
     setErrorMessage('')
+    setSuccessMessage('')
 
     try {
       await updateAdminOrderStatus(
@@ -266,6 +282,11 @@ export function AdminOrders() {
       if (selectedOrderId === order.id) {
         await loadOrderHistory(order.id)
       }
+
+      setSuccessMessage(
+        `Status do pedido ${order.publicCode} atualizado para ` +
+        `${statusLabels[nextStatus]}.`,
+      )
     } catch (error) {
       setErrorMessage(
         error instanceof Error
@@ -363,6 +384,15 @@ export function AdminOrders() {
             >
               <strong>Ocorreu um problema.</strong>
               <span>{errorMessage}</span>
+            </div>
+          )}
+
+          {successMessage && (
+            <div
+              className="admin-dashboard__feedback admin-dashboard__feedback--success"
+              role="status"
+            >
+              {successMessage}
             </div>
           )}
 

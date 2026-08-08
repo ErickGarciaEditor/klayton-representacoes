@@ -45,6 +45,7 @@ body {
   min-height: 100vh;
   margin: 0;
   background: var(--color-background);
+  overflow-x: clip;
 }
 
 body,
@@ -86,6 +87,61 @@ select {
 
 #root {
   min-height: 100vh;
+  min-width: 0;
+}
+
+.network-status {
+  position: sticky;
+  z-index: 100;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  background: #fff3cd;
+  padding: 0.55rem max(1rem, env(safe-area-inset-left));
+  color: #664d03;
+  font-size: 0.75rem;
+  text-align: center;
+}
+
+.network-status--admin {
+  background: #fff0ee;
+  color: #8f2f28;
+}
+
+@media (max-width: 480px) {
+  .network-status { align-items: flex-start; flex-direction: column; gap: 0.1rem; }
+}
+
+.public-route-loading {
+  position: fixed;
+  z-index: 100;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 3px;
+  overflow: hidden;
+  background: #e5e8ec;
+}
+
+.public-route-loading::after {
+  display: block;
+  width: 45%;
+  height: 100%;
+  background: #ed5a1b;
+  animation: route-loading 1s ease-in-out infinite;
+  content: "";
+}
+
+@keyframes route-loading {
+  from { translate: -100% 0; }
+  to { translate: 230% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .public-route-loading::after { animation: none; }
 }
 
 .container {

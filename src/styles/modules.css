@@ -12,6 +12,7 @@
 /* Layouts */
 @import './layouts/catalog.css';
 @import './layouts/admin.css';
+@import './layouts/admin-dashboard.css';
 
 /* Páginas */
 @import './pages/home-page.css';

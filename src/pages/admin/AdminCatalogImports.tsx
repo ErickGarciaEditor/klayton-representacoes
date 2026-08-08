@@ -1,19 +1,33 @@
 import {
   useEffect,
+  useMemo,
   useRef,
   useState,
   type ChangeEvent,
   type DragEvent,
   type FormEvent,
 } from 'react'
-import { Link } from 'react-router'
-import { useAuth } from '../../auth/useAuth'
+import { AdminShell } from '../../components/admin/AdminShell'
+import { AdminImageImportReview } from '../../components/admin/imports/AdminImageImportReview'
 import {
   getImportBatches,
   uploadCatalogPdf,
+  validateCatalogPdfFile,
   type ImportBatch,
   type ImportBatchStatus,
 } from '../../services/catalogImports'
+import {
+  processCatalogProductImages,
+  type CatalogImageImportReport,
+} from '../../services/catalogImageImports'
+import {
+  analyzeCatalogImage,
+  confirmImageCandidates,
+  MAX_IMAGE_IMPORT_SIZE,
+  validateImageImportFile,
+  type ImageImportCandidate,
+} from '../../services/imageCatalogImports'
+import type { AdminSelectOption } from '../../services/adminProducts'
 
 type LoadingState = 'loading' | 'success' | 'error'
 
@@ -41,7 +55,6 @@ function formatDate(value: string): string {
 }
 
 export function AdminCatalogImports() {
-  const { user, signOut } = useAuth()
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   const [selectedFile, setSelectedFile] =
@@ -55,6 +68,23 @@ export function AdminCatalogImports() {
   const [isUploading, setIsUploading] = useState(false)
   const [uploadProgress, setUploadProgress] = useState(0)
   const [isDragging, setIsDragging] = useState(false)
+  const [processingStage, setProcessingStage] = useState<'upload' | 'images'>('upload')
+  const [imageReport, setImageReport] = useState<CatalogImageImportReport | null>(null)
+  const [reviewCandidates, setReviewCandidates] = useState<ImageImportCandidate[]>([])
+  const [reviewBrands, setReviewBrands] = useState<AdminSelectOption[]>([])
+  const [reviewCategories, setReviewCategories] = useState<AdminSelectOption[]>([])
+  const [isConfirming, setIsConfirming] = useState(false)
+  const [isImageReviewReady, setIsImageReviewReady] = useState(false)
+  const imagePreviewUrl = useMemo(
+    () => selectedFile && selectedFile.type !== 'application/pdf'
+      ? URL.createObjectURL(selectedFile)
+      : '',
+    [selectedFile],
+  )
+
+  useEffect(() => () => {
+    if (imagePreviewUrl) URL.revokeObjectURL(imagePreviewUrl)
+  }, [imagePreviewUrl])
 
   useEffect(() => {
     let isCurrent = true
@@ -90,24 +120,40 @@ export function AdminCatalogImports() {
     }
   }, [])
 
-  function selectFile(file: File | undefined) {
+  async function selectFile(file: File | undefined) {
     setErrorMessage('')
     setSuccessMessage('')
+    setReviewCandidates([])
+    setIsImageReviewReady(false)
 
     if (!file) {
       return
     }
 
-    if (file.type !== 'application/pdf') {
+    const isPdf = file.type === 'application/pdf'
+
+    if (!isPdf && !file.type.startsWith('image/')) {
       setSelectedFile(null)
-      setErrorMessage('Selecione somente arquivos PDF.')
+      setErrorMessage('Selecione um PDF ou imagem JPG, JPEG, PNG ou WebP.')
       return
     }
 
-    if (file.size > 50 * 1024 * 1024) {
-      setSelectedFile(null)
-      setErrorMessage('O PDF deve ter no máximo 50 MB.')
-      return
+    if (isPdf) {
+      try {
+        await validateCatalogPdfFile(file)
+      } catch (error) {
+        setSelectedFile(null)
+        setErrorMessage(error instanceof Error ? error.message : 'PDF inválido.')
+        return
+      }
+    } else {
+      try {
+        await validateImageImportFile(file)
+      } catch (error) {
+        setSelectedFile(null)
+        setErrorMessage(error instanceof Error ? error.message : 'Imagem inválida.')
+        return
+      }
     }
 
     setSelectedFile(file)
@@ -116,13 +162,13 @@ export function AdminCatalogImports() {
   function handleFileChange(
     event: ChangeEvent<HTMLInputElement>,
   ) {
-    selectFile(event.target.files?.[0])
+    void selectFile(event.target.files?.[0])
   }
 
   function handleDrop(event: DragEvent<HTMLDivElement>) {
     event.preventDefault()
     setIsDragging(false)
-    selectFile(event.dataTransfer.files?.[0])
+    void selectFile(event.dataTransfer.files?.[0])
   }
 
   async function handleSubmit(
@@ -137,22 +183,43 @@ export function AdminCatalogImports() {
     setErrorMessage('')
     setSuccessMessage('')
     setUploadProgress(0)
+    setProcessingStage('upload')
+    setImageReport(null)
     setIsUploading(true)
 
     try {
+      if (selectedFile.type !== 'application/pdf') {
+        const analysis = await analyzeCatalogImage(selectedFile, setUploadProgress)
+        setReviewCandidates(analysis.candidates)
+        setReviewBrands(analysis.brands)
+        setReviewCategories(analysis.categories)
+        setIsImageReviewReady(true)
+        setSuccessMessage(
+          analysis.candidates.length > 0
+            ? 'Leitura concluída. Revise todos os candidatos antes de confirmar.'
+            : 'Leitura concluída sem produtos legíveis.',
+        )
+        return
+      }
+
       const batch = await uploadCatalogPdf({
         file: selectedFile,
         onProgress: setUploadProgress,
       })
 
-      setBatches((currentBatches) => [
-        batch,
-        ...currentBatches,
-      ])
+      setProcessingStage('images')
+      setUploadProgress(0)
+      const report = await processCatalogProductImages(
+        selectedFile,
+        batch.id,
+        setUploadProgress,
+      )
+      setImageReport(report)
+      setBatches(await getImportBatches())
 
       setSelectedFile(null)
       setSuccessMessage(
-        'PDF recebido. Ele já aparece no histórico de importações.',
+        'PDF processado e relatório de imagens gerado.',
       )
 
       if (fileInputRef.current) {
@@ -169,75 +236,44 @@ export function AdminCatalogImports() {
     }
   }
 
+  async function handleConfirmImageImport() {
+    if (isConfirming) return
+    setIsConfirming(true)
+    setErrorMessage('')
+    setSuccessMessage('')
+    try {
+      const result = await confirmImageCandidates(reviewCandidates)
+      if (result.errors.length > 0) {
+        setErrorMessage(`${result.errors.length} linha(s) falharam: ${result.errors.join(' ')}`)
+      }
+      setSuccessMessage(
+        `${result.created} produto(s) criado(s); ${result.ignored} ignorado(s). Nenhuma imagem foi vinculada.`,
+      )
+      if (result.created > 0 && result.errors.length === 0) {
+        setReviewCandidates([])
+        setSelectedFile(null)
+        if (fileInputRef.current) fileInputRef.current.value = ''
+      }
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : 'Não foi possível confirmar a importação.')
+    } finally {
+      setIsConfirming(false)
+    }
+  }
+
   return (
-    <main className="admin-dashboard">
-      <header className="admin-dashboard__header">
-        <div>
-          <p className="eyebrow">Klayton Representações</p>
-          <h1>Importar catálogo</h1>
-          <p>{user?.email}</p>
-        </div>
-
-        <button
-          className="button button--primary"
-          type="button"
-          onClick={() => void signOut()}
-        >
-          Sair
-        </button>
-      </header>
-
-      <div className="admin-dashboard__layout">
-        <aside className="admin-sidebar">
-          <nav aria-label="Navegação administrativa">
-            <Link
-              className="admin-sidebar__link"
-              to="/admin/dashboard"
-            >
-              Visão geral
-            </Link>
-
-            <Link
-              className="admin-sidebar__link"
-              to="/admin/produtos"
-            >
-              Produtos
-            </Link>
-
-            <Link
-              className="admin-sidebar__link"
-              to="/admin/produtos/novo"
-            >
-              Novo produto
-            </Link>
-
-            <Link
-              className="admin-sidebar__link admin-sidebar__link--active"
-              to="/admin/importacoes"
-            >
-              Importar catálogo
-            </Link>
-
-            <Link
-              className="admin-sidebar__link"
-              to="/admin/pedidos"
-            >
-              Pedidos
-            </Link>
-          </nav>
-
-          <p className="admin-sidebar__note">
-            Envie apenas catálogos recebidos da distribuidora.
-          </p>
-        </aside>
-
-        <section className="admin-dashboard__content">
+    <AdminShell
+      eyebrow="Catálogo"
+      title="Importações"
+      description="Envie catálogos em PDF ou prints para revisar produtos antes da importação."
+    >
+      <div className="admin-imports-page">
           <header className="admin-products__heading">
             <div>
               <p className="eyebrow">Catálogos da distribuidora</p>
-              <h2>Enviar um novo PDF</h2>
+              <h2>Enviar PDF ou imagem</h2>
               <p>
-                Selecione o catálogo recebido da Santos Distribuidora.
+                Selecione um catálogo ou print do sistema da distribuidora.
               </p>
             </div>
           </header>
@@ -265,16 +301,16 @@ export function AdminCatalogImports() {
             >
               <input
                 ref={fileInputRef}
-                id="catalog-pdf"
+                id="catalog-file"
                 type="file"
-                accept="application/pdf,.pdf"
+                accept="application/pdf,.pdf,image/jpeg,.jpg,.jpeg,image/png,.png,image/webp,.webp"
                 onChange={handleFileChange}
                 disabled={isUploading}
               />
 
               <div>
                 <strong>
-                  Arraste o PDF para esta área
+                  Arraste um PDF ou imagem para esta área
                 </strong>
 
                 <span>ou selecione o arquivo no computador</span>
@@ -282,13 +318,14 @@ export function AdminCatalogImports() {
 
               <label
                 className="button button--secondary"
-                htmlFor="catalog-pdf"
+                htmlFor="catalog-file"
               >
-                Selecionar PDF
+                Selecionar arquivo
               </label>
 
               <small>
-                Somente PDF, com tamanho máximo de 50 MB.
+                PDF até 100 MB; JPG, JPEG, PNG ou WebP até{' '}
+                {Math.round(MAX_IMAGE_IMPORT_SIZE / 1024 / 1024)} MB.
               </small>
             </div>
 
@@ -297,6 +334,7 @@ export function AdminCatalogImports() {
                 <div>
                   <strong>{selectedFile.name}</strong>
                   <span>
+                    {selectedFile.type || 'Tipo desconhecido'} ·{' '}
                     {formatFileSize(selectedFile.size)}
                   </span>
                 </div>
@@ -324,7 +362,7 @@ export function AdminCatalogImports() {
                 aria-live="polite"
               >
                 <div>
-                  <span>Enviando catálogo…</span>
+                  <span>{selectedFile?.type !== 'application/pdf' ? 'Lendo imagem e identificando produtos…' : processingStage === 'upload' ? 'Enviando catálogo…' : 'Extraindo e vinculando imagens…'}</span>
                   <strong>{uploadProgress}%</strong>
                 </div>
 
@@ -336,7 +374,7 @@ export function AdminCatalogImports() {
                 </progress>
 
                 <small>
-                  Não feche esta página enquanto o envio estiver em andamento.
+                  Não feche esta página durante o processamento.
                 </small>
               </div>
             )}
@@ -360,6 +398,19 @@ export function AdminCatalogImports() {
               </div>
             )}
 
+            {imageReport && (
+              <section className="catalog-image-report" aria-labelledby="catalog-image-report-title">
+                <h3 id="catalog-image-report-title">Relatório de imagens</h3>
+                <dl>
+                  <div><dt>Vinculadas</dt><dd>{imageReport.linked}</dd></div>
+                  <div><dt>Ignoradas</dt><dd>{imageReport.ignored}</dd></div>
+                  <div><dt>Sem produto</dt><dd>{imageReport.unmatched}</dd></div>
+                  <div><dt>Baixa confiança</dt><dd>{imageReport.lowConfidence}</dd></div>
+                  <div><dt>Erros</dt><dd>{imageReport.errors}</dd></div>
+                </dl>
+              </section>
+            )}
+
             <div className="catalog-import-form__actions">
               <button
                 className="button button--primary"
@@ -367,11 +418,32 @@ export function AdminCatalogImports() {
                 disabled={!selectedFile || isUploading}
               >
                 {isUploading
-                  ? `Enviando ${uploadProgress}%`
-                  : 'Enviar catálogo'}
+                  ? `${processingStage === 'upload' ? 'Enviando' : 'Processando imagens'} ${uploadProgress}%`
+                  : selectedFile?.type === 'application/pdf'
+                    ? 'Enviar catálogo'
+                    : 'Analisar imagem'}
               </button>
             </div>
           </form>
+
+          {isImageReviewReady && selectedFile && selectedFile.type !== 'application/pdf' && (
+            <AdminImageImportReview
+              candidates={reviewCandidates}
+              brands={reviewBrands}
+              categories={reviewCategories}
+              referenceImageUrl={imagePreviewUrl}
+              disabled={isConfirming}
+              onChange={setReviewCandidates}
+              onConfirm={() => void handleConfirmImageImport()}
+              onCancel={() => {
+                setReviewCandidates([])
+                setIsImageReviewReady(false)
+                setSelectedFile(null)
+                setSuccessMessage('Revisão cancelada. Nenhum dado foi gravado.')
+                if (fileInputRef.current) fileInputRef.current.value = ''
+              }}
+            />
+          )}
 
           <section className="catalog-import-history">
             <header>
@@ -453,8 +525,7 @@ export function AdminCatalogImports() {
               </div>
             )}
           </section>
-        </section>
       </div>
-    </main>
+    </AdminShell>
   )
 }

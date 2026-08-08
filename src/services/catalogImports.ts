@@ -2,7 +2,7 @@ import * as tus from 'tus-js-client'
 import { supabase } from '../lib/supabase'
 
 const BUCKET_NAME = 'catalog-imports'
-const MAX_FILE_SIZE = 50 * 1024 * 1024
+const MAX_FILE_SIZE = 100 * 1024 * 1024
 
 export type ImportBatchStatus =
   | 'received'
@@ -83,8 +83,24 @@ function validatePdf(file: File): void {
 
   if (file.size > MAX_FILE_SIZE) {
     throw new Error(
-      'O PDF ultrapassa o limite de 50 MB. Divida o arquivo antes de enviar.',
+      'O PDF ultrapassa o limite de 100 MB. Divida o arquivo antes de enviar.',
     )
+  }
+}
+
+export async function validateCatalogPdfFile(file: File): Promise<void> {
+  validatePdf(file)
+
+  if (!file.name.toLocaleLowerCase('pt-BR').endsWith('.pdf')) {
+    throw new Error('A extensão do catálogo deve ser .pdf.')
+  }
+
+  const signature = new TextDecoder().decode(
+    new Uint8Array(await file.slice(0, 5).arrayBuffer()),
+  )
+
+  if (signature !== '%PDF-') {
+    throw new Error('O conteúdo do arquivo não corresponde a um PDF válido.')
   }
 }
 

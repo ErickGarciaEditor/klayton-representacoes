@@ -20,8 +20,14 @@ const navigationItems = [
   {
     label: 'Produtos',
     to: '/admin/produtos',
-    end: true,
+    end: false,
     icon: 'products',
+  },
+  {
+    label: 'Importações',
+    to: '/admin/importacoes',
+    end: true,
+    icon: 'imports',
   },
   {
     label: 'Pedidos',
@@ -30,10 +36,10 @@ const navigationItems = [
     icon: 'orders',
   },
   {
-    label: 'Importações',
-    to: '/admin/importacoes',
-    end: true,
-    icon: 'imports',
+    label: 'Personalizar',
+    to: '/admin/site',
+    end: false,
+    icon: 'site',
   },
 ] as const
 
@@ -148,13 +154,9 @@ export function AdminShell({
             to="/admin/dashboard"
             aria-label="Klayton Representações — painel administrativo"
           >
-            <span className="admin-shell-v2__brand-symbol">
-              K
-            </span>
-
             <span className="admin-shell-v2__brand-copy">
               <strong>Klayton</strong>
-              <small>Commerce Admin</small>
+              <small>Admin</small>
             </span>
           </Link>
         </div>
@@ -188,30 +190,27 @@ export function AdminShell({
           </nav>
         </div>
 
-        <Link
-          className="admin-shell-v2__create-product"
-          to="/admin/produtos/novo"
-        >
-          <span aria-hidden="true">+</span>
-          Novo produto
-        </Link>
-
         <div className="admin-shell-v2__sidebar-footer">
-          <a
-            href="/"
+          <Link
+            to="/"
             target="_blank"
             rel="noreferrer"
           >
             <span>Ver site público</span>
             <span aria-hidden="true">↗</span>
-          </a>
+          </Link>
         </div>
       </aside>
 
       <div className="admin-shell-v2__main">
         <header className="admin-shell-v2__topbar">
+          <Link className="admin-shell-v2__mobile-brand" to="/admin/dashboard">
+            <strong>Klayton</strong>
+            <small>Admin</small>
+          </Link>
+
           <div className="admin-shell-v2__topbar-context">
-            <span>Painel administrativo</span>
+            <span>Norte do Paraná</span>
           </div>
 
           <div className="admin-shell-v2__account">
@@ -258,6 +257,15 @@ export function AdminShell({
           </div>
         </main>
       </div>
+
+      <nav className="admin-shell-v2__mobile-nav" aria-label="Navegação administrativa mobile">
+        {navigationItems.map((item) => (
+          <NavLink key={item.to} to={item.to} end={item.end}>
+            <AdminNavigationIcon name={item.icon} />
+            <span>{item.label}</span>
+          </NavLink>
+        ))}
+      </nav>
     </div>
   )
 }

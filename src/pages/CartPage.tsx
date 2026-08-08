@@ -1,5 +1,6 @@
 import { Seo } from '../components/Seo'
 import { SiteHeader } from '../components/layout/SiteHeader'
+import { SiteFooter } from '../components/layout/SiteFooter'
 import { CartSection } from '../sections/CartSection'
 
 export function CartPage() {
@@ -15,6 +16,8 @@ export function CartPage() {
       <main className="public-page">
         <CartSection />
       </main>
+
+      <SiteFooter />
     </div>
   )
 }

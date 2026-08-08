@@ -2,6 +2,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react'
@@ -16,10 +17,38 @@ interface AuthProviderProps {
   children: ReactNode
 }
 
+const adminAccessRequests = new Map<string, Promise<boolean>>()
+
+function getAdminAccess(session: Session): Promise<boolean> {
+  const cacheKey = `${session.user.id}:${session.access_token}`
+  const pendingRequest = adminAccessRequests.get(cacheKey)
+
+  if (pendingRequest) return pendingRequest
+
+  const request = (async () => {
+    const { data, error } = await supabase
+      .from('admin_users')
+      .select('user_id')
+      .eq('user_id', session.user.id)
+      .maybeSingle()
+
+    if (error) throw error
+    return Boolean(data)
+  })()
+    .catch((error) => {
+      adminAccessRequests.delete(cacheKey)
+      throw error
+    })
+
+  adminAccessRequests.set(cacheKey, request)
+  return request
+}
+
 export function AuthProvider({ children }: AuthProviderProps) {
   const [session, setSession] = useState<Session | null>(null)
   const [isAdmin, setIsAdmin] = useState(false)
   const [isLoading, setIsLoading] = useState(true)
+  const checkedAccessToken = useRef<string | null>(null)
 
   const checkAdminAccess = useCallback(
     async (currentSession: Session | null) => {
@@ -29,21 +58,14 @@ export function AuthProvider({ children }: AuthProviderProps) {
         return
       }
 
-      const { data, error } = await supabase
-        .from('admin_users')
-        .select('user_id')
-        .eq('user_id', currentSession.user.id)
-        .maybeSingle()
-
-      if (error) {
+      try {
+        setIsAdmin(await getAdminAccess(currentSession))
+      } catch (error) {
         console.error('Erro ao verificar acesso administrativo:', error)
         setIsAdmin(false)
+      } finally {
         setIsLoading(false)
-        return
       }
-
-      setIsAdmin(Boolean(data))
-      setIsLoading(false)
     },
     [],
   )
@@ -61,6 +83,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       }
 
       setSession(initialSession)
+      checkedAccessToken.current = initialSession?.access_token ?? null
       await checkAdminAccess(initialSession)
     }
 
@@ -74,6 +97,13 @@ export function AuthProvider({ children }: AuthProviderProps) {
       }
 
       setSession(nextSession)
+
+      const nextAccessToken = nextSession?.access_token ?? null
+      if (checkedAccessToken.current === nextAccessToken) {
+        return
+      }
+
+      checkedAccessToken.current = nextAccessToken
       setIsLoading(true)
       void checkAdminAccess(nextSession)
     })

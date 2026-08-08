@@ -8,6 +8,10 @@ dist
 .DS_Store
 
 coverage
+dry-run-output
+apply-output
+review-output
+essencias-analysis
 
 *.log
 
@@ -16,3 +20,6 @@ backups
 .dev-backups
 
 supabase/.temp
+.env.local
+catalog-source/
+design-references/

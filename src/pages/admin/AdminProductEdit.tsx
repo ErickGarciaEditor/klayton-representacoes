@@ -6,6 +6,7 @@ import {
 } from 'react'
 import {
   Link,
+  useLocation,
   useNavigate,
   useParams,
 } from 'react-router'
@@ -17,8 +18,9 @@ import {
   type AdminSelectOption,
 } from '../../services/adminProducts'
 import type { SaleUnit } from '../../types/catalog'
-import { useAuth } from '../../auth/useAuth'
 import { AdminProductImages } from '../../components/admin/AdminProductImages'
+import { AdminShell } from '../../components/admin/AdminShell'
+import { AdminBrandField } from '../../components/admin/products/AdminBrandField'
 
 type LoadingState = 'loading' | 'success' | 'error'
 
@@ -38,8 +40,13 @@ const saleUnitOptions: Array<{
 export function AdminProductEdit() {
   const { productId } = useParams()
   const navigate = useNavigate()
-  const { user, signOut } = useAuth()
-
+  const location = useLocation()
+  const navigationState = location.state as {
+    imageUploadError?: string
+    productCreated?: boolean
+    imageUploaded?: boolean
+  } | null
+  const imageUploadError = navigationState?.imageUploadError
   const [product, setProduct] =
     useState<AdminProductFormData | null>(null)
   const [brands, setBrands] =
@@ -156,57 +163,13 @@ export function AdminProductEdit() {
   }
 
   return (
-    <main className="admin-dashboard">
-      <header className="admin-dashboard__header">
-        <div>
-          <p className="eyebrow">Klayton Representações</p>
-          <h1>Editar produto</h1>
-          <p>{user?.email}</p>
-        </div>
-
-        <button
-          className="button button--primary"
-          type="button"
-          onClick={() => void signOut()}
-        >
-          Sair
-        </button>
-      </header>
-
-      <div className="admin-dashboard__layout">
-        <aside className="admin-sidebar">
-          <nav aria-label="Navegação administrativa">
-            <Link
-              className="admin-sidebar__link"
-              to="/admin/dashboard"
-            >
-              Visão geral
-            </Link>
-
-            <Link
-              className="admin-sidebar__link admin-sidebar__link--active"
-              to="/admin/produtos"
-            >
-              Produtos
-            </Link>
-
-            <Link
-              className="admin-sidebar__link"
-              to="/admin/produtos/novo"
-            >
-              Novo produto
-            </Link>
-
-            <Link
-              className="admin-sidebar__link"
-              to="/admin/pedidos"
-            >
-              Pedidos
-            </Link>
-          </nav>
-        </aside>
-
-        <section className="admin-dashboard__content">
+    <AdminShell
+      eyebrow="Catálogo"
+      title="Editar produto"
+      description="Revise os dados comerciais, a publicação e as imagens do produto."
+      action={<Link className="button button--secondary" to="/admin/produtos">Voltar</Link>}
+    >
+      <section className="admin-product-editor">
           <header className="admin-products__heading">
             <div>
               <p className="eyebrow">Catálogo</p>
@@ -290,25 +253,12 @@ export function AdminProductEdit() {
                   />
                 </div>
 
-                <div className="admin-field">
-                  <label htmlFor="product-brand">
-                    Marca
-                  </label>
-
-                  <select
-                    id="product-brand"
-                    value={product.brandId}
-                    onChange={handleTextField('brandId')}
-                  >
-                    <option value="">Não informada</option>
-
-                    {brands.map((brand) => (
-                      <option key={brand.id} value={brand.id}>
-                        {brand.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                <AdminBrandField
+                  brands={brands}
+                  value={product.brandId}
+                  onBrandsChange={setBrands}
+                  onChange={(brandId) => updateField('brandId', brandId)}
+                />
 
                 <div className="admin-field">
                   <label htmlFor="product-category">
@@ -317,10 +267,11 @@ export function AdminProductEdit() {
 
                   <select
                     id="product-category"
+                    required
                     value={product.categoryId}
                     onChange={handleTextField('categoryId')}
                   >
-                    <option value="">Não informada</option>
+                    <option value="">Selecione uma categoria</option>
 
                     {categories.map((category) => (
                       <option
@@ -529,12 +480,32 @@ export function AdminProductEdit() {
                 </div>
               )}
 
+              {imageUploadError && (
+                <div
+                  className="admin-dashboard__feedback admin-dashboard__feedback--error"
+                  role="alert"
+                >
+                  <strong>Produto criado sem imagem.</strong>
+                  <span>{imageUploadError} Selecione a imagem novamente abaixo.</span>
+                </div>
+              )}
+
               {successMessage && (
                 <div
                   className="admin-product-form__success"
                   role="status"
                 >
                   {successMessage}
+                </div>
+              )}
+
+              {navigationState?.productCreated && (
+                <div
+                  className="admin-product-form__success"
+                  role="status"
+                >
+                  Produto criado com sucesso
+                  {navigationState.imageUploaded ? ' e imagem enviada.' : '.'}
                 </div>
               )}
 
@@ -564,8 +535,7 @@ export function AdminProductEdit() {
               </div>
             </form>
           )}
-        </section>
-      </div>
-    </main>
+      </section>
+    </AdminShell>
   )
 }

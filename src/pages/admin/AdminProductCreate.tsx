@@ -5,7 +5,8 @@ import {
   type FormEvent,
 } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { useAuth } from '../../auth/useAuth'
+import { AdminShell } from '../../components/admin/AdminShell'
+import { AdminBrandField } from '../../components/admin/products/AdminBrandField'
 import {
   createAdminProduct,
   getAdminProductOptions,
@@ -13,6 +14,10 @@ import {
   type AdminProductFormData,
   type AdminSelectOption,
 } from '../../services/adminProducts'
+import {
+  uploadAdminProductImage,
+  validateAdminProductImageFile,
+} from '../../services/productImages'
 import type { SaleUnit } from '../../types/catalog'
 
 const saleUnitOptions: Array<{
@@ -32,8 +37,6 @@ type LoadingState = 'loading' | 'success' | 'error'
 
 export function AdminProductCreate() {
   const navigate = useNavigate()
-  const { user, signOut } = useAuth()
-
   const [product, setProduct] =
     useState<AdminProductFormData>(
       getEmptyAdminProductForm(),
@@ -53,6 +56,8 @@ export function AdminProductCreate() {
 
   const [isSaving, setIsSaving] =
     useState(false)
+  const [selectedImage, setSelectedImage] = useState<File | null>(null)
+  const [savingStage, setSavingStage] = useState<'product' | 'image'>('product')
 
   useEffect(() => {
     let isCurrent = true
@@ -129,15 +134,43 @@ export function AdminProductCreate() {
 
     setErrorMessage('')
     setIsSaving(true)
+    setSavingStage('product')
 
     try {
       const productId =
         await createAdminProduct(product)
 
+      if (selectedImage) {
+        setSavingStage('image')
+
+        try {
+          await uploadAdminProductImage(
+            productId,
+            product.name,
+            selectedImage,
+          )
+        } catch (error) {
+          navigate(`/admin/produtos/${productId}/editar`, {
+            replace: true,
+            state: {
+              imageUploadError:
+                error instanceof Error
+                  ? error.message
+                  : 'O produto foi criado, mas a imagem não pôde ser enviada.',
+            },
+          })
+          return
+        }
+      }
+
       navigate(
         `/admin/produtos/${productId}/editar`,
         {
           replace: true,
+          state: {
+            productCreated: true,
+            imageUploaded: Boolean(selectedImage),
+          },
         },
       )
     } catch (error) {
@@ -152,67 +185,13 @@ export function AdminProductCreate() {
   }
 
   return (
-    <main className="admin-dashboard">
-      <header className="admin-dashboard__header">
-        <div>
-          <p className="eyebrow">
-            Klayton Representações
-          </p>
-
-          <h1>Novo produto</h1>
-          <p>{user?.email}</p>
-        </div>
-
-        <button
-          className="button button--primary"
-          type="button"
-          onClick={() => void signOut()}
-        >
-          Sair
-        </button>
-      </header>
-
-      <div className="admin-dashboard__layout">
-        <aside className="admin-sidebar">
-          <nav aria-label="Navegação administrativa">
-            <Link
-              className="admin-sidebar__link"
-              to="/admin/dashboard"
-            >
-              Visão geral
-            </Link>
-
-            <Link
-              className="admin-sidebar__link"
-              to="/admin/produtos"
-            >
-              Produtos
-            </Link>
-
-            <Link
-              className="admin-sidebar__link admin-sidebar__link--active"
-              to="/admin/produtos/novo"
-            >
-              Novo produto
-            </Link>
-
-            <Link
-              className="admin-sidebar__link"
-              to="/admin/importacoes"
-            >
-              Importar catálogo
-            </Link>
-
-            <Link
-              className="admin-sidebar__link"
-              to="/admin/pedidos"
-            >
-              Pedidos
-            </Link>
-          </nav>
-        </aside>
-
-        <section className="admin-dashboard__content">
+    <AdminShell
+      eyebrow="Cadastro manual"
+      title="Novo produto"
+      description="Cadastre as informações comerciais. O produto será salvo inicialmente como não publicado."
+      action={<Link className="button button--secondary" to="/admin/produtos">Voltar</Link>}
+    >
+      <section className="admin-product-editor">
           <header className="admin-products__heading">
             <div>
               <p className="eyebrow">
@@ -306,30 +285,12 @@ export function AdminProductCreate() {
                   />
                 </div>
 
-                <div className="admin-field">
-                  <label htmlFor="product-brand">
-                    Marca
-                  </label>
-
-                  <select
-                    id="product-brand"
-                    value={product.brandId}
-                    onChange={handleTextField('brandId')}
-                  >
-                    <option value="">
-                      Não informada
-                    </option>
-
-                    {brands.map((brand) => (
-                      <option
-                        key={brand.id}
-                        value={brand.id}
-                      >
-                        {brand.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                <AdminBrandField
+                  brands={brands}
+                  value={product.brandId}
+                  onBrandsChange={setBrands}
+                  onChange={(brandId) => updateField('brandId', brandId)}
+                />
 
                 <div className="admin-field">
                   <label htmlFor="product-category">
@@ -338,13 +299,14 @@ export function AdminProductCreate() {
 
                   <select
                     id="product-category"
+                    required
                     value={product.categoryId}
                     onChange={handleTextField(
                       'categoryId',
                     )}
                   >
                     <option value="">
-                      Não informada
+                      Selecione uma categoria
                     </option>
 
                     {categories.map((category) => (
@@ -485,8 +447,48 @@ export function AdminProductCreate() {
                 )}
               </div>
 
+              <div className="admin-field admin-product-form__image-field">
+                <label htmlFor="product-image">Imagem do produto — opcional</label>
+                <input
+                  id="product-image"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  disabled={isSaving}
+                  onChange={(event) => {
+                    const file = event.target.files?.[0] ?? null
+                    setErrorMessage('')
+
+                    if (!file) {
+                      setSelectedImage(null)
+                      return
+                    }
+
+                    try {
+                      validateAdminProductImageFile(file)
+                      setSelectedImage(file)
+                    } catch (error) {
+                      event.target.value = ''
+                      setSelectedImage(null)
+                      setErrorMessage(error instanceof Error ? error.message : 'Imagem inválida.')
+                    }
+                  }}
+                />
+                <small>JPG, PNG ou WebP, com no máximo 5 MB.</small>
+                {selectedImage && <span>{selectedImage.name}</span>}
+              </div>
+
               <fieldset className="admin-product-form__checks">
                 <legend>Estado comercial</legend>
+
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={product.published}
+                    onChange={(event) => updateField('published', event.target.checked)}
+                  />
+
+                  Publicado no site
+                </label>
 
                 <label>
                   <input
@@ -539,8 +541,8 @@ export function AdminProductCreate() {
                 role="note"
               >
                 O produto será cadastrado como
-                <strong> não publicado</strong>. Depois,
-                revise e publique pela lista de produtos.
+                <strong>{product.published ? ' publicado' : ' não publicado'}</strong>.
+                {selectedImage && ' A imagem será enviada após a criação do produto.'}
               </div>
 
               {errorMessage && (
@@ -570,14 +572,15 @@ export function AdminProductCreate() {
                   disabled={isSaving}
                 >
                   {isSaving
-                    ? 'Cadastrando…'
+                    ? savingStage === 'image'
+                      ? 'Enviando imagem…'
+                      : 'Cadastrando…'
                     : 'Cadastrar produto'}
                 </button>
               </div>
             </form>
           )}
-        </section>
-      </div>
-    </main>
+      </section>
+    </AdminShell>
   )
 }

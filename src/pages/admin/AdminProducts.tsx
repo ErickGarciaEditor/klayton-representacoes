@@ -1,5 +1,6 @@
 import {
   useEffect,
+  useRef,
   useState,
   type ChangeEvent,
 } from 'react'
@@ -17,6 +18,7 @@ import {
   type AdminProductStatus,
 } from '../../services/adminProducts'
 import type { Product } from '../../types/catalog'
+import { ProductVisual } from '../../components/catalog/ProductVisual'
 
 type LoadingState = 'loading' | 'success' | 'error'
 
@@ -40,6 +42,97 @@ function formatPrice(product: AdminProductListItem): string {
     style: 'currency',
     currency: 'BRL',
   }).format(product.priceInCents / 100)
+}
+
+interface AdminProductActionsProps {
+  product: AdminProductListItem
+  isUpdating: boolean
+  onTogglePublished: (
+    product: AdminProductListItem,
+  ) => Promise<void>
+  onArchiveOrRestore: (
+    product: AdminProductListItem,
+  ) => Promise<void>
+}
+
+function AdminProductActions({
+  product,
+  isUpdating,
+  onTogglePublished,
+  onArchiveOrRestore,
+}: AdminProductActionsProps) {
+  const menuRef = useRef<HTMLDetailsElement>(null)
+
+  function closeMenu() {
+    menuRef.current?.removeAttribute('open')
+  }
+
+  return (
+    <details
+      className="admin-product-menu"
+      ref={menuRef}
+      onKeyDown={(event) => {
+        if (event.key !== 'Escape') {
+          return
+        }
+
+        event.preventDefault()
+        closeMenu()
+        menuRef.current
+          ?.querySelector<HTMLElement>('summary')
+          ?.focus()
+      }}
+    >
+      <summary aria-label={`Ações de ${product.name}`}>
+        •••
+      </summary>
+      <div>
+        {!product.archivedAt && (
+          <>
+            <Link
+              className="admin-product-action"
+              to={`/admin/produtos/${product.id}/editar`}
+              onClick={closeMenu}
+            >
+              Editar
+            </Link>
+
+            <button
+              className="admin-product-action"
+              type="button"
+              disabled={isUpdating}
+              onClick={() => {
+                closeMenu()
+                void onTogglePublished(product)
+              }}
+            >
+              {isUpdating
+                ? 'Salvando…'
+                : product.published
+                  ? 'Ocultar'
+                  : 'Publicar'}
+            </button>
+          </>
+        )}
+
+        <button
+          className={`admin-product-action ${product.archivedAt ? '' : 'admin-product-action--danger'}`}
+          type="button"
+          disabled={isUpdating}
+          onClick={() => {
+            closeMenu()
+            void onArchiveOrRestore(product)
+          }}
+        >
+          {isUpdating
+            ? 'Salvando…'
+            : product.archivedAt
+              ? 'Restaurar'
+              : 'Arquivar'}
+        </button>
+      </div>
+    </details>
+  )
 }
 
 export function AdminProducts() {
@@ -447,6 +540,79 @@ export function AdminProducts() {
           )}
 
           {status === 'success' && products.length > 0 && (
+            <>
+            <div
+              className="admin-products-mobile-list"
+              aria-label="Lista de produtos"
+            >
+              {products.map((product) => (
+                <article
+                  className="admin-product-mobile-card"
+                  key={product.id}
+                >
+                  <input
+                    className="admin-product-mobile-card__selection"
+                    type="checkbox"
+                    aria-label={`Selecionar ${product.name}`}
+                    checked={selectedProductIds.has(product.id)}
+                    disabled={
+                      product.archivedAt !== null ||
+                      isBulkUpdating
+                    }
+                    onChange={() =>
+                      handleToggleProductSelection(product.id)
+                    }
+                  />
+
+                  <div className="admin-product-mobile-card__image">
+                    <ProductVisual
+                      product={product}
+                      imageAlt=""
+                      imageWidth={112}
+                      imageHeight={112}
+                    />
+                  </div>
+
+                  <div className="admin-product-mobile-card__content">
+                    <strong title={product.name}>
+                      {product.name}
+                    </strong>
+                    <span>
+                      {product.sku
+                        ? `Ref.: ${product.sku}`
+                        : 'Sem referência'}
+                    </span>
+                    <span>{product.brand}</span>
+                    <span>{product.category}</span>
+                    <span
+                      className={`admin-product-status ${
+                        product.archivedAt
+                          ? 'admin-product-status--archived'
+                          : product.published
+                            ? 'admin-product-status--published'
+                            : 'admin-product-status--draft'
+                      }`}
+                    >
+                      {product.archivedAt
+                        ? 'Arquivado'
+                        : product.published
+                          ? 'Publicado'
+                          : 'Não publicado'}
+                    </span>
+                  </div>
+
+                  <AdminProductActions
+                    product={product}
+                    isUpdating={
+                      updatingProductId === product.id
+                    }
+                    onTogglePublished={handleTogglePublished}
+                    onArchiveOrRestore={handleArchiveOrRestore}
+                  />
+                </article>
+              ))}
+            </div>
+
             <div className="admin-products__table-wrapper">
               <table className="admin-products__table">
                 <thead>
@@ -498,21 +664,31 @@ export function AdminProducts() {
                         />
                       </td>
 
-                      <td>
-                        <strong>{product.name}</strong>
-                        <span>
-                          {product.sku
-                            ? `Ref.: ${product.sku}`
-                            : 'Sem referência'}
-                        </span>
+                      <td data-label="Produto">
+                        <div className="admin-product-identity">
+                          <div className="admin-product-identity__image">
+                            <ProductVisual
+                              product={product}
+                              imageAlt=""
+                              imageWidth={96}
+                              imageHeight={96}
+                            />
+                          </div>
+                          <div>
+                            <strong title={product.name}>{product.name}</strong>
+                            <span title={product.sku ?? undefined}>
+                              {product.sku ? `Ref.: ${product.sku}` : 'Sem referência'}
+                            </span>
+                          </div>
+                        </div>
                       </td>
 
-                      <td>{product.brand}</td>
-                      <td>{product.category}</td>
-                      <td>{getSaleUnitText(product)}</td>
-                      <td>{formatPrice(product)}</td>
+                      <td data-label="Marca">{product.brand}</td>
+                      <td data-label="Categoria">{product.category}</td>
+                      <td data-label="Venda">{getSaleUnitText(product)}</td>
+                      <td data-label="Preço">{formatPrice(product)}</td>
 
-                      <td>
+                      <td data-label="Status">
                         <span
                           className={`admin-product-status ${
                             product.archivedAt
@@ -530,63 +706,22 @@ export function AdminProducts() {
                         </span>
                       </td>
 
-                      <td>
-                        <div className="admin-product-actions">
-                          {!product.archivedAt && (
-                            <>
-                              <Link
-                                className="admin-product-action"
-                                to={`/admin/produtos/${product.id}/editar`}
-                              >
-                                Editar
-                              </Link>
-
-                              <button
-                                className="admin-product-action"
-                                type="button"
-                                disabled={
-                                  updatingProductId === product.id
-                                }
-                                onClick={() =>
-                                  void handleTogglePublished(product)
-                                }
-                              >
-                                {updatingProductId === product.id
-                                  ? 'Salvando…'
-                                  : product.published
-                                    ? 'Ocultar'
-                                    : 'Publicar'}
-                              </button>
-                            </>
-                          )}
-
-                          <button
-                            className={`admin-product-action ${
-                              product.archivedAt
-                                ? ''
-                                : 'admin-product-action--danger'
-                            }`}
-                            type="button"
-                            disabled={
-                              updatingProductId === product.id
-                            }
-                            onClick={() =>
-                              void handleArchiveOrRestore(product)
-                            }
-                          >
-                            {updatingProductId === product.id
-                              ? 'Salvando…'
-                              : product.archivedAt
-                                ? 'Restaurar'
-                                : 'Arquivar'}
-                          </button>
-                        </div>
+                      <td data-label="Ações">
+                        <AdminProductActions
+                          product={product}
+                          isUpdating={
+                            updatingProductId === product.id
+                          }
+                          onTogglePublished={handleTogglePublished}
+                          onArchiveOrRestore={handleArchiveOrRestore}
+                        />
                       </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
+            </>
           )}
 
           <nav
