@@ -2,14 +2,24 @@
 <html lang="pt-BR">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link id="pwa-favicon" rel="icon" type="image/svg+xml" href="/favicon-public-20260808.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <link rel="manifest" href="/manifest.webmanifest" />
-    <link rel="apple-touch-icon" href="/pwa/apple-touch-icon.png" />
+    <link id="pwa-manifest" rel="manifest" href="/manifest.webmanifest" />
+    <link id="pwa-apple-touch-icon" rel="apple-touch-icon" href="/pwa/apple-touch-icon.png" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="Klayton" />
+    <script>
+      window.__applyKlaytonPwaContext = function (isAdmin) {
+        document.getElementById('pwa-manifest').href = isAdmin ? '/manifest-admin.webmanifest' : '/manifest.webmanifest'
+        document.getElementById('pwa-apple-touch-icon').href = isAdmin ? '/pwa/admin-apple-touch-icon.png' : '/pwa/apple-touch-icon.png'
+        document.getElementById('pwa-favicon').href = isAdmin ? '/favicon-admin-20260808.svg' : '/favicon-public-20260808.svg'
+        document.querySelector('meta[name="apple-mobile-web-app-title"]').content = isAdmin ? 'Klayton Admin' : 'Klayton'
+        document.title = isAdmin ? 'Klayton Admin' : 'Klayton Representações | Catálogo comercial'
+      }
+      window.__applyKlaytonPwaContext(location.pathname === '/admin' || location.pathname.startsWith('/admin/'))
+    </script>
     <title>Klayton Representações | Catálogo comercial</title>
       <meta name="description" content="Consulte produtos para tabacarias, conveniências e estabelecimentos atendidos pela Klayton Representações." />
       <meta name="robots" content="index, follow" />

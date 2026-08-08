@@ -1,8 +1,10 @@
-const CACHE_NAME = 'klayton-shell-2026-08-08-2'
+const CACHE_NAME = 'klayton-shell-2026-08-08-4'
 const OFFLINE_DOCUMENT_KEY = '/__klayton-offline-document__'
 const STABLE_ASSETS = [
   '/manifest.webmanifest',
-  '/favicon.svg',
+  '/manifest-admin.webmanifest',
+  '/favicon-public-20260808.svg',
+  '/favicon-admin-20260808.svg',
   '/pwa/icon.svg',
   '/pwa/icon-maskable.svg',
   '/pwa/icon-192.png',
@@ -10,6 +12,13 @@ const STABLE_ASSETS = [
   '/pwa/icon-maskable-192.png',
   '/pwa/icon-maskable-512.png',
   '/pwa/apple-touch-icon.png',
+  '/pwa/admin-icon.svg',
+  '/pwa/admin-icon-maskable.svg',
+  '/pwa/admin-icon-192.png',
+  '/pwa/admin-icon-512.png',
+  '/pwa/admin-icon-maskable-192.png',
+  '/pwa/admin-icon-maskable-512.png',
+  '/pwa/admin-apple-touch-icon.png',
 ]
 
 self.addEventListener('install', (event) => {

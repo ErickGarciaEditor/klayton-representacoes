@@ -1,10 +1,12 @@
 import { type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useCart } from '../../context/useCart'
+import { usePwaExperience } from '../system/PwaExperienceContext'
 
 export function SiteHeader() {
   const { totalItems } = useCart()
   const navigate = useNavigate()
+  const { isInstalled, openInstallDialog } = usePwaExperience()
 
   function handleSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -32,6 +34,11 @@ export function SiteHeader() {
         <nav className="ref-header__nav" aria-label="Navegação principal">
           <Link to="/catalogo">Catálogo</Link>
           <Link to="/atendimento">Atendimento</Link>
+          {!isInstalled && (
+            <button className="ref-header__install" type="button" onClick={openInstallDialog}>
+              Instalar catálogo
+            </button>
+          )}
         </nav>
 
         <form className="ref-header__search" role="search" onSubmit={handleSearch}>

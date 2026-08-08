@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link, NavLink } from 'react-router'
 import { useAuth } from '../../auth/useAuth'
+import { usePwaExperience } from '../system/PwaExperienceContext'
 
 interface AdminShellProps {
   eyebrow?: string
@@ -49,7 +50,7 @@ interface AdminNavigationIconProps {
 
 function AdminNavigationIcon({
   name,
-}: AdminNavigationIconProps) {
+}: AdminNavigationIconProps | { name: 'install' }) {
   if (name === 'home') {
     return (
       <svg aria-hidden="true" viewBox="0 0 24 24">
@@ -111,6 +112,14 @@ function AdminNavigationIcon({
     )
   }
 
+  if (name === 'install') {
+    return (
+      <svg aria-hidden="true" viewBox="0 0 24 24">
+        <path d="M12 4v10m0 0-4-4m4 4 4-4M5 17v3h14v-3" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.7" />
+      </svg>
+    )
+  }
+
   return (
     <svg aria-hidden="true" viewBox="0 0 24 24">
       <path
@@ -142,6 +151,7 @@ export function AdminShell({
   children,
 }: AdminShellProps) {
   const { user, signOut } = useAuth()
+  const { isInstalled, openInstallDialog } = usePwaExperience()
 
   const userInitial =
     user?.email?.charAt(0).toUpperCase() ?? 'A'
@@ -191,6 +201,12 @@ export function AdminShell({
         </div>
 
         <div className="admin-shell-v2__sidebar-footer">
+          {!isInstalled && (
+            <button className="admin-shell-v2__install" type="button" onClick={openInstallDialog}>
+              <AdminNavigationIcon name="install" />
+              <span>Instalar app</span>
+            </button>
+          )}
           <Link
             to="/"
             target="_blank"
@@ -265,6 +281,12 @@ export function AdminShell({
             <span>{item.label}</span>
           </NavLink>
         ))}
+        {!isInstalled && (
+          <button className="admin-shell-v2__mobile-install" type="button" onClick={openInstallDialog}>
+            <AdminNavigationIcon name="install" />
+            <span>Instalar app</span>
+          </button>
+        )}
       </nav>
     </div>
   )
