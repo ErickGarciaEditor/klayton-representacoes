@@ -8,32 +8,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="Klayton Catálogo" />
     <meta id="pwa-theme-color" name="theme-color" content="#061c3a" />
-    <script>
-      const pwaManifest = document.createElement('link')
-      pwaManifest.id = 'pwa-manifest'
-      pwaManifest.rel = 'manifest'
-
-      const pwaAppleIcon = document.createElement('link')
-      pwaAppleIcon.id = 'pwa-apple-touch-icon'
-      pwaAppleIcon.rel = 'apple-touch-icon'
-
-      const pwaFavicon = document.createElement('link')
-      pwaFavicon.id = 'pwa-favicon'
-      pwaFavicon.rel = 'icon'
-      pwaFavicon.type = 'image/svg+xml'
-
-      window.__applyKlaytonPwaContext = function (isAdmin) {
-        pwaManifest.href = isAdmin ? '/manifest-admin.webmanifest' : '/manifest.webmanifest'
-        pwaAppleIcon.href = isAdmin ? '/pwa/admin-apple-touch-icon.png' : '/pwa/apple-touch-icon.png'
-        pwaFavicon.href = isAdmin ? '/favicon-admin-20260808.svg' : '/favicon-public-20260808.svg'
-        document.querySelector('meta[name="apple-mobile-web-app-title"]').content = isAdmin ? 'Klayton Admin' : 'Klayton Catálogo'
-        document.getElementById('pwa-theme-color').content = isAdmin ? '#071c39' : '#061c3a'
-        document.title = isAdmin ? 'Klayton Admin' : 'Klayton Representações | Catálogo comercial'
-      }
-      const initialPwaContextIsAdmin = location.pathname === '/admin' || location.pathname.startsWith('/admin/')
-      window.__applyKlaytonPwaContext(initialPwaContextIsAdmin)
-      document.head.append(pwaManifest, pwaAppleIcon, pwaFavicon)
-    </script>
+    <script src="/pwa-context.js"></script>
     <title>Klayton Representações | Catálogo comercial</title>
       <meta name="description" content="Consulte produtos para tabacarias, conveniências e estabelecimentos atendidos pela Klayton Representações." />
       <meta name="robots" content="index, follow" />

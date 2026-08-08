@@ -14,6 +14,9 @@ export const IMAGE_IMPORT_MIME_TYPES = [
 ] as const
 
 const DEFAULT_MAX_IMAGE_SIZE_MB = 10
+const MAX_OCR_TEXT_LENGTH = 250_000
+const MAX_OCR_LINES = 2_000
+const MAX_OCR_LINE_LENGTH = 500
 export const MAX_IMAGE_IMPORT_SIZE =
   (Number(import.meta.env.VITE_IMAGE_IMPORT_MAX_MB) ||
     DEFAULT_MAX_IMAGE_SIZE_MB) *
@@ -146,6 +149,30 @@ function field(
   })
 }
 
+function isAsciiWordCharacter(value: string | undefined): boolean {
+  if (!value) return false
+  const code = value.charCodeAt(0)
+  return (
+    (code >= 48 && code <= 57) ||
+    (code >= 65 && code <= 90) ||
+    (code >= 97 && code <= 122) ||
+    code === 95
+  )
+}
+
+function removeLeadingSku(value: string, sku: string): string {
+  if (!sku || sku.length > 32 || value.length < sku.length) return value
+
+  const prefix = value.slice(0, sku.length)
+  if (prefix.toUpperCase() !== sku.toUpperCase()) return value
+
+  const hasWordBoundary =
+    isAsciiWordCharacter(value[sku.length - 1]) !==
+    isAsciiWordCharacter(value[sku.length])
+
+  return hasWordBoundary ? value.slice(sku.length) : value
+}
+
 export function createEmptyImageImportCandidate(): ImageImportCandidate {
   const empty = field('', 0, 'Preenchimento manual')
   return {
@@ -170,8 +197,10 @@ export function createEmptyImageImportCandidate(): ImageImportCandidate {
 
 function rowsFromOcrText(text: string, ocrConfidence: number) {
   const lines = text
+    .slice(0, MAX_OCR_TEXT_LENGTH)
     .split(/\r?\n/)
-    .map((line) => line.replace(/\s+/g, ' ').trim())
+    .slice(0, MAX_OCR_LINES)
+    .map((line) => line.slice(0, MAX_OCR_LINE_LENGTH).replace(/\s+/g, ' ').trim())
     .filter((line) => line.length >= 3)
 
   return lines.flatMap((line, index) => {
@@ -184,7 +213,8 @@ function rowsFromOcrText(text: string, ocrConfidence: number) {
 
     const name = line
       .replace(/(?:REF(?:ER[EÊ]NCIA)?|SKU|C[ÓO]D(?:IGO)?)\s*[.:#-]?\s*[A-Z0-9][A-Z0-9./-]{1,30}/i, ' ')
-      .replace(new RegExp(`^${sku.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i'), ' ')
+    const nameWithoutLeadingSku = removeLeadingSku(name, sku)
+    const normalizedName = nameWithoutLeadingSku
       .replace(/(?:NCM\s*[.:#-]?\s*)?\d{4}[. ]?\d{2}[. ]?\d{2}\b/i, ' ')
       .replace(/\s+/g, ' ')
       .trim()
@@ -194,7 +224,7 @@ function rowsFromOcrText(text: string, ocrConfidence: number) {
 
     return [{
       sku: field(sku, confidence, origin),
-      name: field(name, name ? confidence : 0, origin),
+      name: field(normalizedName, normalizedName ? confidence : 0, origin),
       brand: field('', 0, origin),
       category: field('', 0, origin),
       ncm: field(ncm.replace(/\D/g, ''), ncm ? confidence : 0, origin),

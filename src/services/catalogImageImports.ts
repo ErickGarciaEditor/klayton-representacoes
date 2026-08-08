@@ -245,7 +245,11 @@ export async function processCatalogProductImages(
   const products = await loadProducts()
   const report: CatalogImageImportReport = { linked: 0, ignored: 0, unmatched: 0, lowConfidence: 0, errors: 0, totalCandidates: 0 }
   const seenHashes = new Set<string>()
-  const essenceLayout = /ess[eê]ncias/i.test(file.name.normalize('NFC'))
+  const normalizedFileName = file.name.slice(0, 255)
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLocaleLowerCase('pt-BR')
+  const essenceLayout = normalizedFileName.includes('essencias')
 
   await supabase.from('import_batches').update({ status: 'processing', processing_started_at: new Date().toISOString(), processing_message: 'Extraindo imagens incorporadas e relacionando por SKU e posição.' }).eq('id', batchId)
 
