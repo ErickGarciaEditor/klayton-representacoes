@@ -3,8 +3,8 @@ import {
   useState,
   type ChangeEvent,
 } from 'react'
-import { Link } from 'react-router'
 import { useAuth } from '../../auth/useAuth'
+import { AdminShell } from '../../components/admin/AdminShell'
 import {
   addAdminOrderNote,
   getAdminOrderHistory,
@@ -81,12 +81,13 @@ function getSaleUnitLabel(
 }
 
 export function AdminOrders() {
-  const { user, signOut } = useAuth()
+  const { user } = useAuth()
 
   const [orders, setOrders] = useState<AdminOrder[]>([])
   const [status, setStatus] =
     useState<LoadingState>('loading')
   const [errorMessage, setErrorMessage] = useState('')
+  const [successMessage, setSuccessMessage] = useState('')
 
   const [searchInput, setSearchInput] = useState('')
   const [debouncedSearch, setDebouncedSearch] =
@@ -242,8 +243,23 @@ export function AdminOrders() {
     order: AdminOrder,
     nextStatus: AdminOrderStatus,
   ) {
+    if (nextStatus === order.status) {
+      return
+    }
+
+    const confirmed = window.confirm(
+      `Alterar o pedido ${order.publicCode} de ` +
+      `“${statusLabels[order.status]}” para ` +
+      `“${statusLabels[nextStatus]}”?`,
+    )
+
+    if (!confirmed) {
+      return
+    }
+
     setUpdatingOrderId(order.id)
     setErrorMessage('')
+    setSuccessMessage('')
 
     try {
       await updateAdminOrderStatus(
@@ -266,6 +282,11 @@ export function AdminOrders() {
       if (selectedOrderId === order.id) {
         await loadOrderHistory(order.id)
       }
+
+      setSuccessMessage(
+        `Status do pedido ${order.publicCode} atualizado para ` +
+        `${statusLabels[nextStatus]}.`,
+      )
     } catch (error) {
       setErrorMessage(
         error instanceof Error
@@ -290,81 +311,12 @@ export function AdminOrders() {
   }
 
   return (
-    <main className="admin-dashboard">
-      <header className="admin-dashboard__header">
-        <div>
-          <p className="eyebrow">
-            Klayton Representações
-          </p>
-
-          <h1>Solicitações de clientes</h1>
-          <p>{user?.email}</p>
-        </div>
-
-        <button
-          className="button button--primary"
-          type="button"
-          onClick={() => void signOut()}
-        >
-          Sair
-        </button>
-      </header>
-
-      <div className="admin-dashboard__layout">
-        <aside className="admin-sidebar">
-          <nav aria-label="Navegação administrativa">
-            <Link
-              className="admin-sidebar__link"
-              to="/admin/dashboard"
-            >
-              Visão geral
-            </Link>
-
-            <Link
-              className="admin-sidebar__link"
-              to="/admin/produtos"
-            >
-              Produtos
-            </Link>
-
-            <Link
-              className="admin-sidebar__link"
-              to="/admin/produtos/novo"
-            >
-              Novo produto
-            </Link>
-
-            <Link
-              className="admin-sidebar__link"
-              to="/admin/importacoes"
-            >
-              Importar catálogo
-            </Link>
-
-            <Link
-              className="admin-sidebar__link admin-sidebar__link--active"
-              to="/admin/pedidos"
-            >
-              Pedidos
-            </Link>
-          </nav>
-        </aside>
-
-        <section className="admin-dashboard__content">
-          <header className="admin-products__heading">
-            <div>
-              <p className="eyebrow">Atendimento comercial</p>
-
-              <h2>Pedidos registrados</h2>
-
-              <p>
-                Consulte os produtos solicitados e acompanhe o
-                andamento do atendimento.
-              </p>
-            </div>
-          </header>
-
-          <div className="admin-orders-toolbar">
+    <AdminShell
+      eyebrow="Atendimento comercial"
+      title="Pedidos"
+      description="Consulte as solicitações, atualize o atendimento e acesse o histórico de cada cliente."
+    >
+      <div className="admin-orders-toolbar">
             <div>
               <label htmlFor="admin-order-search">
                 Buscar solicitação
@@ -432,6 +384,15 @@ export function AdminOrders() {
             >
               <strong>Ocorreu um problema.</strong>
               <span>{errorMessage}</span>
+            </div>
+          )}
+
+          {successMessage && (
+            <div
+              className="admin-dashboard__feedback admin-dashboard__feedback--success"
+              role="status"
+            >
+              {successMessage}
             </div>
           )}
 
@@ -838,8 +799,6 @@ export function AdminOrders() {
               </button>
             </nav>
           )}
-        </section>
-      </div>
-    </main>
+    </AdminShell>
   )
 }

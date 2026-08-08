@@ -1,47 +1,16 @@
+import { Link } from 'react-router'
+
 export function SiteFooter() {
-  const currentYear = new Date().getFullYear()
-
   return (
-    <footer className="site-footer-v2">
-      <div className="ds-container site-footer-v2__main">
-        <div className="site-footer-v2__brand">
-          <strong>Klayton</strong>
-          <span>Representações</span>
-
-          <p>
-            Catálogo comercial e atendimento para lojistas
-            do Norte do Paraná.
-          </p>
+    <footer className="ref-footer">
+      <div className="storefront-container ref-footer__main">
+        <div className="ref-footer__brand">
+          <div className="ref-logo ref-logo--footer"><strong>Klayton</strong><small>Representações</small></div>
+          <p>Catálogo B2B para lojistas.</p>
         </div>
-
-        <nav aria-label="Navegação do rodapé">
-          <a href="/catalogo">
-            Catálogo
-          </a>
-
-          <a href="/#marcas">
-            Marcas
-          </a>
-
-          <a href="/#sobre">
-            Atendimento
-          </a>
-
-          <a href="/#contato">
-            Contato
-          </a>
-        </nav>
+        <nav className="ref-footer__nav" aria-label="Navegação do rodapé"><Link to="/catalogo">Catálogo</Link><Link to="/sacola">Sacola</Link><Link to="/atendimento">Atendimento</Link></nav>
       </div>
-
-      <div className="ds-container site-footer-v2__bottom">
-        <span>
-          © {currentYear} Klayton Representações
-        </span>
-
-        <span>
-          Atendimento comercial no Norte do Paraná
-        </span>
-      </div>
+      <div className="storefront-container ref-footer__bottom">© {new Date().getFullYear()} Klayton Representações. Todos os direitos reservados.</div>
     </footer>
   )
 }

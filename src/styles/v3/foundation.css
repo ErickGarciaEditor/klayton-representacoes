@@ -1,0 +1,303 @@
+/* =========================================================
+   Klayton Design System V3 — Fundação
+   ========================================================= */
+
+/*
+ * As classes V3 são opt-in.
+ * Nada do layout antigo é substituído automaticamente.
+ */
+
+.k3-app {
+  min-height: 100vh;
+  background: var(--k3-color-canvas);
+  color: var(--k3-color-text);
+  font-family: var(--k3-font-sans);
+  font-size: var(--k3-font-size-md);
+  line-height: var(--k3-line-height-body);
+}
+
+.k3-container {
+  width: min(
+    calc(100% - (var(--k3-gutter) * 2)),
+    var(--k3-container)
+  );
+  margin-inline: auto;
+}
+
+.k3-container--wide {
+  width: min(
+    calc(100% - (var(--k3-gutter) * 2)),
+    var(--k3-container-wide)
+  );
+  margin-inline: auto;
+}
+
+.k3-section {
+  padding-block: clamp(
+    var(--k3-space-12),
+    8vw,
+    var(--k3-space-24)
+  );
+}
+
+.k3-surface {
+  border: 1px solid var(--k3-color-border);
+  border-radius: var(--k3-radius-lg);
+  background: var(--k3-color-surface);
+  box-shadow: var(--k3-shadow-xs);
+}
+
+/* Tipografia */
+
+.k3-eyebrow {
+  margin: 0;
+  color: var(--k3-color-orange-600);
+  font-size: var(--k3-font-size-xs);
+  font-weight: var(--k3-font-weight-bold);
+  letter-spacing: 0.11em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+.k3-title {
+  max-width: 18ch;
+  margin: 0;
+  color: var(--k3-color-text);
+  font-size: var(--k3-font-size-4xl);
+  font-weight: var(--k3-font-weight-bold);
+  letter-spacing: -0.055em;
+  line-height: var(--k3-line-height-tight);
+  text-wrap: balance;
+}
+
+.k3-heading {
+  margin: 0;
+  color: var(--k3-color-text);
+  font-size: clamp(
+    var(--k3-font-size-2xl),
+    4vw,
+    var(--k3-font-size-3xl)
+  );
+  font-weight: var(--k3-font-weight-bold);
+  letter-spacing: -0.04em;
+  line-height: var(--k3-line-height-title);
+  text-wrap: balance;
+}
+
+.k3-copy {
+  max-width: 65ch;
+  margin: 0;
+  color: var(--k3-color-text-soft);
+  line-height: var(--k3-line-height-body);
+  text-wrap: pretty;
+}
+
+/* Botões */
+
+.k3-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--k3-space-2);
+  min-height: 2.875rem;
+  border: 1px solid transparent;
+  border-radius: var(--k3-radius-md);
+  padding-inline: var(--k3-space-5);
+  font: inherit;
+  font-size: var(--k3-font-size-sm);
+  font-weight: var(--k3-font-weight-semibold);
+  line-height: 1;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    background-color var(--k3-duration-fast)
+      var(--k3-easing-standard),
+    border-color var(--k3-duration-fast)
+      var(--k3-easing-standard),
+    color var(--k3-duration-fast)
+      var(--k3-easing-standard),
+    transform var(--k3-duration-fast)
+      var(--k3-easing-standard);
+}
+
+.k3-button--primary {
+  border-color: var(--k3-color-navy-800);
+  background: var(--k3-color-navy-800);
+  color: var(--k3-color-text-inverse);
+}
+
+.k3-button--primary:hover {
+  border-color: var(--k3-color-navy-900);
+  background: var(--k3-color-navy-900);
+}
+
+.k3-button--accent {
+  border-color: var(--k3-color-orange-600);
+  background: var(--k3-color-orange-600);
+  color: var(--k3-color-text-inverse);
+}
+
+.k3-button--accent:hover {
+  border-color: var(--k3-color-orange-700);
+  background: var(--k3-color-orange-700);
+}
+
+.k3-button--secondary {
+  border-color: var(--k3-color-border-strong);
+  background: var(--k3-color-surface);
+  color: var(--k3-color-text);
+}
+
+.k3-button--secondary:hover {
+  border-color: var(--k3-color-navy-800);
+  color: var(--k3-color-navy-800);
+}
+
+.k3-button--ghost {
+  border-color: transparent;
+  background: transparent;
+  color: var(--k3-color-navy-800);
+}
+
+.k3-button--ghost:hover {
+  background: var(--k3-color-navy-50);
+}
+
+.k3-button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.k3-button:disabled,
+.k3-button[aria-disabled="true"] {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+/* Campos */
+
+.k3-field {
+  display: grid;
+  min-width: 0;
+  gap: var(--k3-space-2);
+}
+
+.k3-field > label {
+  color: var(--k3-color-text);
+  font-size: var(--k3-font-size-sm);
+  font-weight: var(--k3-font-weight-semibold);
+}
+
+.k3-input,
+.k3-select,
+.k3-textarea {
+  width: 100%;
+  border: 1px solid var(--k3-color-border-strong);
+  border-radius: var(--k3-radius-md);
+  background: var(--k3-color-surface);
+  color: var(--k3-color-text);
+  font: inherit;
+  font-size: var(--k3-font-size-md);
+}
+
+.k3-input,
+.k3-select {
+  min-height: 3rem;
+  padding-inline: var(--k3-space-4);
+}
+
+.k3-textarea {
+  min-height: 7.5rem;
+  padding: var(--k3-space-4);
+  line-height: var(--k3-line-height-body);
+  resize: vertical;
+}
+
+.k3-input::placeholder,
+.k3-textarea::placeholder {
+  color: var(--k3-color-text-muted);
+}
+
+/* Estados e badges */
+
+.k3-badge {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  min-height: 1.625rem;
+  border-radius: var(--k3-radius-pill);
+  padding-inline: var(--k3-space-3);
+  font-size: var(--k3-font-size-2xs);
+  font-weight: var(--k3-font-weight-bold);
+  line-height: 1;
+}
+
+.k3-badge--info {
+  background: var(--k3-color-info-soft);
+  color: var(--k3-color-info);
+}
+
+.k3-badge--success {
+  background: var(--k3-color-success-soft);
+  color: var(--k3-color-success);
+}
+
+.k3-badge--warning {
+  background: var(--k3-color-warning-soft);
+  color: var(--k3-color-warning);
+}
+
+.k3-badge--danger {
+  background: var(--k3-color-danger-soft);
+  color: var(--k3-color-danger);
+}
+
+/* Acessibilidade */
+
+:where(
+  .k3-button,
+  .k3-input,
+  .k3-select,
+  .k3-textarea,
+  .k3-app a,
+  .k3-app button
+):focus-visible {
+  outline: 3px solid var(--k3-color-orange-500);
+  outline-offset: 3px;
+}
+
+.k3-visually-hidden {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  overflow: hidden !important;
+  clip: rect(0 0 0 0) !important;
+  clip-path: inset(50%) !important;
+  margin: -1px !important;
+  border: 0 !important;
+  padding: 0 !important;
+  white-space: nowrap !important;
+}
+
+/* Mobile */
+
+@media (max-width: 640px) {
+  .k3-section {
+    padding-block: var(--k3-space-12);
+  }
+
+  .k3-button {
+    min-height: 3rem;
+  }
+
+  .k3-button--mobile-full {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .k3-button {
+    transition: none;
+  }
+}

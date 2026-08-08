@@ -2,6 +2,7 @@ import {
   useEffect,
   useMemo,
   useState,
+  useRef,
   type ChangeEvent,
 } from 'react'
 import { useSearchParams } from 'react-router'
@@ -65,7 +66,7 @@ function getVisiblePages(
   currentPage: number,
   totalPages: number,
 ): number[] {
-  const maximumVisiblePages = 7
+  const maximumVisiblePages = 5
 
   if (totalPages <= maximumVisiblePages) {
     return Array.from(
@@ -74,7 +75,7 @@ function getVisiblePages(
     )
   }
 
-  let startPage = Math.max(currentPage - 3, 1)
+  let startPage = Math.max(currentPage - 2, 1)
   let endPage = startPage + maximumVisiblePages - 1
 
   if (endPage > totalPages) {
@@ -88,7 +89,15 @@ function getVisiblePages(
   )
 }
 
-export function CatalogSection() {
+interface CatalogSectionProps {
+  title?: string
+  subtitle?: string
+}
+
+export function CatalogSection({
+  title = 'Catálogo de produtos',
+  subtitle = 'Encontre produtos por nome, referência, marca ou categoria.',
+}: CatalogSectionProps) {
   const { addItem } = useCart()
   const [searchParams, setSearchParams] = useSearchParams()
 
@@ -132,6 +141,10 @@ export function CatalogSection() {
 
   const [errorMessage, setErrorMessage] =
     useState('')
+
+  const [isFiltersOpen, setIsFiltersOpen] =
+    useState(false)
+  const filterCloseButtonRef = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
     let isCurrent = true
@@ -284,10 +297,53 @@ export function CatalogSection() {
     setSearchParams,
   ])
 
+  useEffect(() => {
+    if (!isFiltersOpen) {
+      return
+    }
+
+    function handleEscape(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setIsFiltersOpen(false)
+      }
+    }
+
+    window.addEventListener('keydown', handleEscape)
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    filterCloseButtonRef.current?.focus()
+
+    return () => {
+      window.removeEventListener('keydown', handleEscape)
+      document.body.style.overflow = previousOverflow
+    }
+  }, [isFiltersOpen])
+
   const visiblePages = useMemo(
     () => getVisiblePages(currentPage, totalPages),
     [currentPage, totalPages],
   )
+
+  const activeFilterCount = [
+    selectedCategory,
+    selectedBrand,
+    selectedSaleUnit !== 'all' ? selectedSaleUnit : '',
+  ].filter(Boolean).length
+
+  const selectedCategoryName =
+    categories.find(
+      (category) => category.id === selectedCategory,
+    )?.name
+
+  const selectedBrandName =
+    brands.find(
+      (brand) => brand.id === selectedBrand,
+    )?.name
+
+  const selectedSaleUnitName =
+    saleUnitOptions.find(
+      (option) => option.value === selectedSaleUnit,
+    )?.label
 
   function updateFilter(
     key: 'categoria' | 'marca' | 'venda',
@@ -342,9 +398,7 @@ export function CatalogSection() {
 
   const hasActiveFilters =
     Boolean(currentSearch) ||
-    Boolean(selectedCategory) ||
-    Boolean(selectedBrand) ||
-    selectedSaleUnit !== 'all'
+    activeFilterCount > 0
 
   function clearFilters() {
     setSearchInput('')
@@ -353,282 +407,468 @@ export function CatalogSection() {
     })
   }
 
-  return (
-    <section className="catalog-v2" id="catalogo">
-      <div className="ds-container">
-        <div className="catalog-v2__toolbar">
-          <div className="catalog-v2__search">
-            <label
-              className="catalog-v2__label"
-              htmlFor="catalog-search"
-            >
-              Buscar produtos
-            </label>
+  function closeFilters() {
+    setIsFiltersOpen(false)
+  }
 
-            <div className="catalog-v2__search-field">
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 24 24"
-                width="20"
-                height="20"
-              >
-                <path
-                  d="m21 21-4.35-4.35m2.35-5.65a8 8 0 1 1-16 0 8 8 0 0 1 16 0Z"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeLinecap="round"
-                  strokeWidth="2"
-                />
-              </svg>
+  const filtersContent = (
+    <>
+      <div className="k3-catalog-filters__group">
+        <span className="k3-catalog-filters__label">
+          Categoria
+        </span>
 
-              <input
-                id="catalog-search"
-                type="search"
-                placeholder="Nome, marca ou referência"
-                value={searchInput}
-                onChange={(event) =>
-                  setSearchInput(event.target.value)
-                }
-              />
-            </div>
-          </div>
-
-          <div className="catalog-v2__select">
-            <label htmlFor="catalog-brand">
-              Marca
-            </label>
-
-            <select
-              id="catalog-brand"
-              value={selectedBrand}
-              onChange={handleBrandChange}
-            >
-              <option value="">Todas as marcas</option>
-
-              {brands.map((brand) => (
-                <option
-                  key={brand.id}
-                  value={brand.id}
-                >
-                  {brand.name}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="catalog-v2__select">
-            <label htmlFor="sale-unit">
-              Forma de venda
-            </label>
-
-            <select
-              id="sale-unit"
-              value={selectedSaleUnit}
-              onChange={handleSaleUnitChange}
-            >
-              {saleUnitOptions.map((option) => (
-                <option
-                  key={option.value}
-                  value={option.value}
-                >
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-
-        <div
-          className="catalog-v2__categories"
-          aria-label="Categorias do catálogo"
-        >
+        <div className="k3-catalog-filter-options">
           <button
-            className={`catalog-v2__category${
-              selectedCategory === ''
-                ? ' catalog-v2__category--active'
-                : ''
-            }`}
             type="button"
+            className={
+              selectedCategory === ''
+                ? 'is-active'
+                : undefined
+            }
             aria-pressed={selectedCategory === ''}
             onClick={() =>
               updateFilter('categoria', '')
             }
           >
-            Todos
+            Todas
           </button>
 
-          {categories.map((category) => {
-            const isSelected =
-              selectedCategory === category.id
+          {categories.map((category) => (
+            <button
+              type="button"
+              key={category.id}
+              className={
+                selectedCategory === category.id
+                  ? 'is-active'
+                  : undefined
+              }
+              aria-pressed={
+                selectedCategory === category.id
+              }
+              onClick={() =>
+                updateFilter(
+                  'categoria',
+                  category.id,
+                )
+              }
+            >
+              {category.name}
+            </button>
+          ))}
+        </div>
+      </div>
 
-            return (
+      <div className="k3-catalog-filters__group">
+        <label htmlFor="catalog-brand">
+          Marca
+        </label>
+
+        <select
+          id="catalog-brand"
+          className="k3-select"
+          value={selectedBrand}
+          onChange={handleBrandChange}
+        >
+          <option value="">Todas as marcas</option>
+
+          {brands.map((brand) => (
+            <option key={brand.id} value={brand.id}>
+              {brand.name}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <div className="k3-catalog-filters__group">
+        <label htmlFor="sale-unit">
+          Forma de venda
+        </label>
+
+        <select
+          id="sale-unit"
+          className="k3-select"
+          value={selectedSaleUnit}
+          onChange={handleSaleUnitChange}
+        >
+          {saleUnitOptions.map((option) => (
+            <option
+              key={option.value}
+              value={option.value}
+            >
+              {option.label}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      {hasActiveFilters && (
+        <button
+          className="k3-catalog-filters__clear"
+          type="button"
+          onClick={clearFilters}
+        >
+          Limpar todos os filtros
+        </button>
+      )}
+    </>
+  )
+
+  return (
+    <section
+      className="k3-catalog"
+      id="catalogo"
+    >
+      <div className="k3-container">
+        <header className="k3-catalog__editorial-heading">
+          <h1>{title}</h1>
+          <p>{subtitle}</p>
+        </header>
+        <div className="k3-catalog__search-row">
+          <div className="k3-catalog__search">
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+            >
+              <circle
+                cx="10.8"
+                cy="10.8"
+                r="6.2"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+              />
+
+              <path
+                d="m15.4 15.4 4.1 4.1"
+                fill="none"
+                stroke="currentColor"
+                strokeLinecap="round"
+                strokeWidth="1.8"
+              />
+            </svg>
+
+            <label
+              className="k3-visually-hidden"
+              htmlFor="catalog-search"
+            >
+              Buscar produtos
+            </label>
+
+            <input
+              id="catalog-search"
+              type="search"
+              placeholder="Buscar produto, marca ou referência"
+              value={searchInput}
+              onChange={(event) =>
+                setSearchInput(event.target.value)
+              }
+            />
+          </div>
+
+          <button
+            className="k3-catalog__filter-trigger"
+            type="button"
+            aria-expanded={isFiltersOpen}
+            aria-controls="k3-catalog-mobile-filters"
+            onClick={() =>
+              setIsFiltersOpen(true)
+            }
+          >
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+            >
+              <path
+                d="M4 7h16M7 12h10M10 17h4"
+                fill="none"
+                stroke="currentColor"
+                strokeLinecap="round"
+                strokeWidth="1.8"
+              />
+            </svg>
+
+            <span>Filtros</span>
+
+            {activeFilterCount > 0 && (
+              <strong aria-label={`${activeFilterCount} filtros ativos`}>
+                {activeFilterCount}
+              </strong>
+            )}
+          </button>
+        </div>
+
+        {(selectedCategoryName ||
+          selectedBrandName ||
+          selectedSaleUnit !== 'all') && (
+          <div
+            className="k3-catalog__active-filters"
+            aria-label="Filtros ativos"
+          >
+            {selectedCategoryName && (
               <button
-                className={`catalog-v2__category${
-                  isSelected
-                    ? ' catalog-v2__category--active'
-                    : ''
-                }`}
                 type="button"
-                key={category.id}
-                aria-pressed={isSelected}
                 onClick={() =>
-                  updateFilter(
-                    'categoria',
-                    category.id,
-                  )
+                  updateFilter('categoria', '')
                 }
               >
-                {category.name}
+                {selectedCategoryName}
+                <span aria-hidden="true">×</span>
               </button>
-            )
-          })}
-        </div>
+            )}
 
-        {hasActiveFilters && (
-          <button
-            className="catalog-v2__clear"
-            type="button"
-            onClick={clearFilters}
-          >
-            Limpar filtros
-          </button>
-        )}
-
-        <div className="catalog-v2__results">
-          <p aria-live="polite">
-            {status === 'success'
-              ? `${totalProducts.toLocaleString('pt-BR')} ${
-                  totalProducts === 1
-                    ? 'produto'
-                    : 'produtos'
-                }`
-              : 'Carregando produtos…'}
-          </p>
-
-          {status === 'success' && (
-            <span className="catalog-v2__count">
-              Página {currentPage} de {totalPages}
-            </span>
-          )}
-        </div>
-
-        {status === 'loading' && (
-          <div
-            className="catalog-v2__feedback"
-            role="status"
-          >
-            Carregando produtos…
-          </div>
-        )}
-
-        {status === 'error' && (
-          <div
-            className="catalog-feedback catalog-feedback--error"
-            role="alert"
-          >
-            <strong>
-              Não foi possível carregar o catálogo.
-            </strong>
-
-            <span>{errorMessage}</span>
-          </div>
-        )}
-
-        {status === 'success' && (
-          <>
-            <ProductGrid
-              products={products}
-              onAddToCart={addItem}
-            />
-
-            {totalProducts > 0 && (
-              <nav
-                className="catalog-pagination"
-                aria-label="Paginação do catálogo"
+            {selectedBrandName && (
+              <button
+                type="button"
+                onClick={() =>
+                  updateFilter('marca', '')
+                }
               >
-                <button
-                  type="button"
-                  disabled={currentPage <= 1}
-                  onClick={() =>
-                    goToPage(currentPage - 1)
-                  }
-                >
-                  Anterior
-                </button>
+                {selectedBrandName}
+                <span aria-hidden="true">×</span>
+              </button>
+            )}
 
-                <div className="catalog-pagination__pages">
-                  {visiblePages[0] > 1 && (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => goToPage(1)}
-                      >
-                        1
-                      </button>
+            {selectedSaleUnit !== 'all' && (
+              <button
+                type="button"
+                onClick={() =>
+                  updateFilter('venda', 'all')
+                }
+              >
+                {selectedSaleUnitName}
+                <span aria-hidden="true">×</span>
+              </button>
+            )}
+          </div>
+        )}
 
-                      {visiblePages[0] > 2 && (
-                        <span aria-hidden="true">…</span>
-                      )}
-                    </>
-                  )}
+        <div className="k3-catalog__layout">
+          <aside
+            className="k3-catalog__desktop-filters"
+            aria-label="Filtros do catálogo"
+          >
+            <div className="k3-catalog-filters__heading">
+              <strong>Filtrar produtos</strong>
 
-                  {visiblePages.map((page) => (
-                    <button
-                      className={
-                        page === currentPage
-                          ? 'catalog-pagination__page--active'
-                          : undefined
-                      }
-                      type="button"
-                      key={page}
-                      aria-current={
-                        page === currentPage
-                          ? 'page'
-                          : undefined
-                      }
-                      onClick={() => goToPage(page)}
+              {activeFilterCount > 0 && (
+                <span>{activeFilterCount}</span>
+              )}
+            </div>
+
+            {filtersContent}
+          </aside>
+
+          <div className="k3-catalog__content">
+            <div className="k3-catalog__results">
+              <p aria-live="polite">
+                {status === 'success'
+                  ? `${totalProducts.toLocaleString(
+                      'pt-BR',
+                    )} ${
+                      totalProducts === 1
+                        ? 'produto'
+                        : 'produtos'
+                    }`
+                  : 'Carregando produtos…'}
+              </p>
+
+              {status === 'success' &&
+                totalProducts > 0 && (
+                  <span>
+                    Página {currentPage} de {totalPages}
+                  </span>
+                )}
+            </div>
+
+            {status === 'loading' && (
+              <div
+                className="k3-catalog-skeleton-grid"
+                role="status"
+                aria-label="Carregando produtos"
+              >
+                {Array.from({ length: 8 }).map(
+                  (_, index) => (
+                    <div
+                      className="k3-catalog-skeleton"
+                      key={index}
+                      aria-hidden="true"
                     >
-                      {page}
-                    </button>
-                  ))}
+                      <div />
+                      <span />
+                      <strong />
+                      <i />
+                    </div>
+                  ),
+                )}
+              </div>
+            )}
 
-                  {visiblePages[
-                    visiblePages.length - 1
-                  ] < totalPages && (
-                    <>
-                      {visiblePages[
-                        visiblePages.length - 1
-                      ] < totalPages - 1 && (
-                        <span aria-hidden="true">…</span>
-                      )}
+            {status === 'error' && (
+              <div
+                className="k3-catalog__error"
+                role="alert"
+              >
+                <strong>
+                  Não foi possível carregar o catálogo.
+                </strong>
 
+                <p>
+                  {navigator.onLine
+                    ? errorMessage
+                    : 'Conexão necessária para carregar produtos e filtros.'}
+                </p>
+              </div>
+            )}
+
+            {status === 'success' && (
+              <>
+                {products.length === 0 ? (
+                  <div className="k3-catalog__empty">
+                    <strong>
+                      Nenhum produto encontrado.
+                    </strong>
+
+                    <p>
+                      Tente alterar a busca ou remover
+                      algum filtro.
+                    </p>
+
+                    {hasActiveFilters && (
+                      <button
+                        className="k3-button k3-button--secondary"
+                        type="button"
+                        onClick={clearFilters}
+                      >
+                        Limpar filtros
+                      </button>
+                    )}
+                  </div>
+                ) : (
+                  <ProductGrid
+                    products={products}
+                    onAddToCart={addItem}
+                  />
+                )}
+
+                {totalProducts > 0 &&
+                  totalPages > 1 && (
+                    <nav
+                      className="k3-catalog-pagination"
+                      aria-label="Paginação do catálogo"
+                    >
                       <button
                         type="button"
+                        disabled={currentPage <= 1}
+                        aria-label="Página anterior"
                         onClick={() =>
-                          goToPage(totalPages)
+                          goToPage(currentPage - 1)
                         }
                       >
-                        {totalPages}
+                        ←
                       </button>
-                    </>
-                  )}
-                </div>
 
-                <button
-                  type="button"
-                  disabled={
-                    currentPage >= totalPages
-                  }
-                  onClick={() =>
-                    goToPage(currentPage + 1)
-                  }
-                >
-                  Próxima
-                </button>
-              </nav>
+                      <div>
+                        {visiblePages.map((page) => (
+                          <button
+                            type="button"
+                            key={page}
+                            className={
+                              page === currentPage
+                                ? 'is-active'
+                                : undefined
+                            }
+                            aria-current={
+                              page === currentPage
+                                ? 'page'
+                                : undefined
+                            }
+                            onClick={() =>
+                              goToPage(page)
+                            }
+                          >
+                            {page}
+                          </button>
+                        ))}
+                      </div>
+
+                      <button
+                        type="button"
+                        disabled={
+                          currentPage >= totalPages
+                        }
+                        aria-label="Próxima página"
+                        onClick={() =>
+                          goToPage(currentPage + 1)
+                        }
+                      >
+                        →
+                      </button>
+                    </nav>
+                  )}
+              </>
             )}
-          </>
-        )}
+          </div>
+        </div>
+      </div>
+
+      <div
+        id="k3-catalog-mobile-filters"
+        className={`k3-catalog-drawer${
+          isFiltersOpen
+            ? ' k3-catalog-drawer--open'
+            : ''
+        }`}
+        aria-hidden={!isFiltersOpen}
+      >
+        <button
+          className="k3-catalog-drawer__backdrop"
+          type="button"
+          aria-label="Fechar filtros"
+          onClick={closeFilters}
+        />
+
+        <div
+          className="k3-catalog-drawer__panel"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="k3-filter-title"
+        >
+          <header>
+            <div>
+              <span>Catálogo</span>
+              <strong id="k3-filter-title">
+                Filtrar produtos
+              </strong>
+            </div>
+
+            <button
+              ref={filterCloseButtonRef}
+              type="button"
+              aria-label="Fechar filtros"
+              onClick={closeFilters}
+            >
+              ×
+            </button>
+          </header>
+
+          <div className="k3-catalog-drawer__body">
+            {filtersContent}
+          </div>
+
+          <footer>
+            <button
+              className="k3-button k3-button--primary"
+              type="button"
+              onClick={closeFilters}
+            >
+              Ver {totalProducts.toLocaleString('pt-BR')}{' '}
+              {totalProducts === 1
+                ? 'produto'
+                : 'produtos'}
+            </button>
+          </footer>
+        </div>
       </div>
     </section>
   )

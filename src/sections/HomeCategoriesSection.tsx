@@ -19,8 +19,6 @@ export function HomeCategoriesSection() {
     let isCurrent = true
 
     async function loadCategories() {
-      setStatus('loading')
-
       try {
         const result = await getPublicCategories()
 
@@ -33,11 +31,9 @@ export function HomeCategoriesSection() {
         )
         setStatus('success')
       } catch {
-        if (!isCurrent) {
-          return
+        if (isCurrent) {
+          setStatus('error')
         }
-
-        setStatus('error')
       }
     }
 
@@ -48,72 +44,86 @@ export function HomeCategoriesSection() {
     }
   }, [])
 
-  if (status === 'error') {
+  if (
+    status === 'error' ||
+    (status === 'success' && categories.length === 0)
+  ) {
     return null
   }
 
   return (
     <section
-      className="home-categories-v2"
-      aria-labelledby="home-categories-title"
+      className="k3-home-categories k3-section"
+      id="categorias"
+      aria-labelledby="k3-categories-title"
     >
-      <div className="ds-container">
-        <header className="home-section-heading">
+      <div className="k3-container">
+        <header className="k3-home-section-heading">
           <div>
-            <p className="ds-kicker">
-              Encontre mais rápido
+            <p className="k3-eyebrow">
+              Comprar por categoria
             </p>
 
-            <h2 id="home-categories-title">
-              Explore por categoria.
+            <h2
+              className="k3-heading"
+              id="k3-categories-title"
+            >
+              O que você procura?
             </h2>
           </div>
 
-          <a href="/catalogo">
-            Ver catálogo completo
-            <span aria-hidden="true">↗</span>
+          <a
+            className="k3-home-section-link"
+            href="/catalogo"
+          >
+            Ver tudo
+            <span aria-hidden="true">→</span>
           </a>
         </header>
 
-        {status === 'loading' && (
+        {status === 'loading' ? (
           <div
-            className="home-section-feedback"
+            className="k3-category-track"
             role="status"
+            aria-label="Carregando categorias"
           >
-            Carregando categorias…
+            {Array.from({ length: 5 }).map((_, index) => (
+              <div
+                className="k3-category-skeleton"
+                key={index}
+                aria-hidden="true"
+              />
+            ))}
           </div>
-        )}
+        ) : (
+          <ul className="k3-category-track">
+            {categories.map((category) => (
+              <li key={category.id}>
+                <a
+                  href={`/catalogo?categoria=${encodeURIComponent(
+                    category.id,
+                  )}`}
+                >
+                  <span>{category.name}</span>
 
-        {status === 'success' &&
-          categories.length > 0 && (
-            <ul className="home-categories-v2__grid">
-              {categories.map((category, index) => (
-                <li key={category.id}>
-                  <a
-                    href={`/catalogo?categoria=${encodeURIComponent(
-                      category.id,
-                    )}`}
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
                   >
-                    <span
-                      className="home-categories-v2__number"
-                      aria-hidden="true"
-                    >
-                      {String(index + 1).padStart(2, '0')}
-                    </span>
-
-                    <strong>{category.name}</strong>
-
-                    <span
-                      className="home-categories-v2__arrow"
-                      aria-hidden="true"
-                    >
-                      →
-                    </span>
-                  </a>
-                </li>
-              ))}
-            </ul>
-          )}
+                    <path
+                      d="M5 12h13M14 7l5 5-5 5"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth="1.8"
+                    />
+                  </svg>
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
     </section>
   )

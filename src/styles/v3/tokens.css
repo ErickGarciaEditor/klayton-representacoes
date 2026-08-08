@@ -1,0 +1,137 @@
+/* =========================================================
+   Klayton Design System V3 — Tokens
+   ========================================================= */
+
+:root {
+  /* Marca */
+
+  --k3-color-navy-950: #0d1824;
+  --k3-color-navy-900: #122235;
+  --k3-color-navy-800: #193b63;
+  --k3-color-navy-700: #234d7c;
+  --k3-color-navy-100: #e9eff6;
+  --k3-color-navy-50: #f4f7fa;
+
+  --k3-color-orange-700: #a94316;
+  --k3-color-orange-600: #c6531e;
+  --k3-color-orange-500: #d96128;
+  --k3-color-orange-100: #fce9df;
+  --k3-color-orange-50: #fff6f1;
+
+  /* Neutros */
+
+  --k3-color-canvas: #f7f6f2;
+  --k3-color-surface: #ffffff;
+  --k3-color-surface-subtle: #f2f2ef;
+  --k3-color-surface-strong: #e8e8e3;
+
+  --k3-color-text: #111820;
+  --k3-color-text-soft: #4f5c68;
+  --k3-color-text-muted: #75808a;
+  --k3-color-text-inverse: #ffffff;
+
+  --k3-color-border: #dedfdb;
+  --k3-color-border-strong: #c8cac5;
+
+  /* Estados */
+
+  --k3-color-success: #287247;
+  --k3-color-success-soft: #eaf5ee;
+
+  --k3-color-warning: #8b6100;
+  --k3-color-warning-soft: #fff4d6;
+
+  --k3-color-danger: #a33a32;
+  --k3-color-danger-soft: #fff0ee;
+
+  --k3-color-info: #315f9e;
+  --k3-color-info-soft: #edf4ff;
+
+  /* Tipografia */
+
+  --k3-font-sans:
+    Inter,
+    Manrope,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
+
+  --k3-font-size-2xs: 0.6875rem;
+  --k3-font-size-xs: 0.75rem;
+  --k3-font-size-sm: 0.875rem;
+  --k3-font-size-md: 1rem;
+  --k3-font-size-lg: 1.125rem;
+  --k3-font-size-xl: 1.375rem;
+  --k3-font-size-2xl: 1.75rem;
+  --k3-font-size-3xl: 2.25rem;
+  --k3-font-size-4xl: clamp(2.6rem, 9vw, 4.75rem);
+
+  --k3-font-weight-regular: 400;
+  --k3-font-weight-medium: 500;
+  --k3-font-weight-semibold: 650;
+  --k3-font-weight-bold: 750;
+
+  --k3-line-height-tight: 1.05;
+  --k3-line-height-title: 1.15;
+  --k3-line-height-body: 1.6;
+
+  /* Espaçamento — escala de 4px */
+
+  --k3-space-1: 0.25rem;
+  --k3-space-2: 0.5rem;
+  --k3-space-3: 0.75rem;
+  --k3-space-4: 1rem;
+  --k3-space-5: 1.25rem;
+  --k3-space-6: 1.5rem;
+  --k3-space-8: 2rem;
+  --k3-space-10: 2.5rem;
+  --k3-space-12: 3rem;
+  --k3-space-16: 4rem;
+  --k3-space-20: 5rem;
+  --k3-space-24: 6rem;
+
+  /* Layout */
+
+  --k3-container: 80rem;
+  --k3-container-wide: 90rem;
+  --k3-gutter: clamp(1rem, 4vw, 2rem);
+
+  --k3-header-height-mobile: 4rem;
+  --k3-header-height-desktop: 4.5rem;
+  --k3-admin-bottom-nav-height: 4.5rem;
+
+  /* Formas */
+
+  --k3-radius-xs: 0.375rem;
+  --k3-radius-sm: 0.5rem;
+  --k3-radius-md: 0.75rem;
+  --k3-radius-lg: 1rem;
+  --k3-radius-xl: 1.25rem;
+  --k3-radius-pill: 999px;
+
+  /* Elevação */
+
+  --k3-shadow-xs:
+    0 1px 2px rgb(13 24 36 / 5%);
+
+  --k3-shadow-sm:
+    0 4px 14px rgb(13 24 36 / 7%);
+
+  --k3-shadow-md:
+    0 12px 30px rgb(13 24 36 / 11%);
+
+  /* Movimento */
+
+  --k3-duration-fast: 140ms;
+  --k3-duration-base: 220ms;
+  --k3-easing-standard: cubic-bezier(0.2, 0, 0, 1);
+
+  /* Camadas */
+
+  --k3-z-header: 30;
+  --k3-z-bottom-nav: 35;
+  --k3-z-drawer: 50;
+  --k3-z-modal: 60;
+  --k3-z-toast: 70;
+}

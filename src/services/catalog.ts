@@ -66,6 +66,9 @@ export interface PublicProductsResult {
   currentPage: number
 }
 
+let publicCategoriesRequest: Promise<PublicCategory[]> | null = null
+let publicBrandsRequest: Promise<PublicBrand[]> | null = null
+
 function getRelatedName(
   relation: RelatedName | RelatedName[] | null,
 ): string {
@@ -148,8 +151,7 @@ function sanitizeSearch(value: string): string {
     .slice(0, 100)
 }
 
-export async function getPublicCategories():
-Promise<PublicCategory[]> {
+async function loadPublicCategories(): Promise<PublicCategory[]> {
   const { data, error } = await supabase
     .from('categories')
     .select('id, name, slug, sort_order')
@@ -166,7 +168,15 @@ Promise<PublicCategory[]> {
   return data ?? []
 }
 
-export async function getPublicBrands(): Promise<PublicBrand[]> {
+export function getPublicCategories(): Promise<PublicCategory[]> {
+  publicCategoriesRequest ??= loadPublicCategories().catch((error) => {
+    publicCategoriesRequest = null
+    throw error
+  })
+  return publicCategoriesRequest
+}
+
+async function loadPublicBrands(): Promise<PublicBrand[]> {
   const { data, error } = await supabase
     .from('brands')
     .select('id, name')
@@ -180,6 +190,14 @@ export async function getPublicBrands(): Promise<PublicBrand[]> {
   }
 
   return data ?? []
+}
+
+export function getPublicBrands(): Promise<PublicBrand[]> {
+  publicBrandsRequest ??= loadPublicBrands().catch((error) => {
+    publicBrandsRequest = null
+    throw error
+  })
+  return publicBrandsRequest
 }
 
 async function getBrandIdsMatchingSearch(
@@ -315,4 +333,93 @@ export async function getPublicProducts({
     totalPages,
     currentPage: safePage,
   }
+}
+
+export async function getFeaturedPublicProducts(
+  limit = 8,
+): Promise<Product[]> {
+  const safeLimit = Math.min(
+    Math.max(Math.trunc(limit), 1),
+    12,
+  )
+
+  const selection = `
+    id,
+    name,
+    slug,
+    sku,
+    variant,
+    short_description,
+    sale_unit,
+    custom_sale_unit,
+    units_per_package,
+    minimum_quantity,
+    price_mode,
+    price_in_cents,
+    available,
+    published,
+    featured,
+    is_new,
+    brand:brands(name),
+    category:categories(name),
+    images:product_images(
+      storage_path,
+      sort_order
+    )
+  `
+
+  const { data, error } = await supabase
+    .from('products')
+    .select(selection)
+    .eq('published', true)
+    .eq('available', true)
+    .eq('featured', true)
+    .is('archived_at', null)
+    .order('name', { ascending: true })
+    .limit(safeLimit)
+
+  if (error) {
+    throw new Error(
+      `Não foi possível carregar os destaques: ${error.message}`,
+    )
+  }
+
+  const featuredProducts = (
+    (data ?? []) as ProductDatabaseRow[]
+  ).map(mapProduct)
+
+  if (featuredProducts.length >= safeLimit) {
+    return featuredProducts
+  }
+
+  const { data: fallbackData, error: fallbackError } =
+    await supabase
+      .from('products')
+      .select(selection)
+      .eq('published', true)
+      .eq('available', true)
+      .is('archived_at', null)
+      .order('name', { ascending: true })
+      .limit(safeLimit)
+
+  if (fallbackError) {
+    throw new Error(
+      `Não foi possível carregar os produtos da Home: ${fallbackError.message}`,
+    )
+  }
+
+  const productIds = new Set(
+    featuredProducts.map((product) => product.id),
+  )
+
+  const fallbackProducts = (
+    (fallbackData ?? []) as ProductDatabaseRow[]
+  )
+    .map(mapProduct)
+    .filter((product) => !productIds.has(product.id))
+
+  return [...featuredProducts, ...fallbackProducts].slice(
+    0,
+    safeLimit,
+  )
 }

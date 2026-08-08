@@ -27,6 +27,68 @@ export function AdminDashboard() {
   const [errorMessage, setErrorMessage] =
     useState('')
 
+  const [shareFeedback, setShareFeedback] =
+    useState<'idle' | 'copied' | 'shared' | 'error'>('idle')
+
+  function getCatalogUrl(): string {
+    return new URL('/catalogo', window.location.origin).href
+  }
+
+  async function copyCatalogUrl(): Promise<boolean> {
+    const catalogUrl = getCatalogUrl()
+
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(catalogUrl)
+      } else {
+        const temporaryInput = document.createElement('textarea')
+        temporaryInput.value = catalogUrl
+        temporaryInput.setAttribute('readonly', '')
+        temporaryInput.style.position = 'fixed'
+        temporaryInput.style.opacity = '0'
+        document.body.append(temporaryInput)
+        temporaryInput.select()
+        const copied = document.execCommand('copy')
+        temporaryInput.remove()
+
+        if (!copied) {
+          throw new Error('A cópia não foi autorizada pelo navegador.')
+        }
+      }
+
+      setShareFeedback('copied')
+      return true
+    } catch {
+      setShareFeedback('error')
+      return false
+    }
+  }
+
+  async function shareCatalog() {
+    const catalogUrl = getCatalogUrl()
+
+    if (!navigator.share) {
+      await copyCatalogUrl()
+      return
+    }
+
+    try {
+      await navigator.share({
+        title: 'Catálogo Klayton Representações',
+        text: 'Confira o catálogo de produtos da Klayton Representações.',
+        url: catalogUrl,
+      })
+      setShareFeedback('shared')
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError') {
+        setShareFeedback('idle')
+        return
+      }
+
+      setShareFeedback('error')
+    }
+  }
+
   useEffect(() => {
     let isCurrent = true
 
@@ -68,34 +130,28 @@ export function AdminDashboard() {
 
   const dashboardCards = [
     {
-      label: 'Produtos cadastrados',
+      label: 'Produtos',
       value: stats.totalProducts,
-      helper: 'Total salvo no catálogo.',
+      helper: 'Total no catálogo',
+      icon: '□',
     },
     {
       label: 'Publicados',
       value: stats.publishedProducts,
-      helper: 'Visíveis para os clientes.',
-    },
-    {
-      label: 'Não publicados',
-      value: stats.draftProducts,
-      helper: 'Ocultos do site público.',
-    },
-    {
-      label: 'Categorias',
-      value: stats.categories,
-      helper: 'Categorias ativas.',
+      helper: 'Visíveis para clientes',
+      icon: '◎',
     },
     {
       label: 'Marcas',
       value: stats.brands,
-      helper: 'Marcas cadastradas.',
+      helper: 'Marcas cadastradas',
+      icon: '◇',
     },
     {
       label: 'Solicitações',
       value: stats.orders,
-      helper: 'Pedidos recebidos.',
+      helper: 'Solicitações recebidas',
+      icon: '⌑',
     },
   ]
 
@@ -143,27 +199,84 @@ export function AdminDashboard() {
                 className="admin-v2-stat"
                 key={card.label}
               >
-                <span>{card.label}</span>
-
-                <strong>
-                  {card.value.toLocaleString('pt-BR')}
-                </strong>
-
-                <p>{card.helper}</p>
+                <i aria-hidden="true">{card.icon}</i>
+                <div><span>{card.label}</span><strong>{card.value.toLocaleString('pt-BR')}</strong><p>{card.helper}</p></div>
               </article>
             ))}
           </section>
 
+          <section className="admin-v2-catalog-status">
+            <div>
+              <p>Catálogo</p>
+              <h2>Status de publicação</h2>
+              <span>{stats.publishedProducts.toLocaleString('pt-BR')} de {stats.totalProducts.toLocaleString('pt-BR')} produtos publicados</span>
+            </div>
+            <strong>{stats.totalProducts > 0 ? Math.round((stats.publishedProducts / stats.totalProducts) * 100) : 0}% publicado</strong>
+            <div className="admin-v2-catalog-status__bar"><span style={{ width: `${stats.totalProducts > 0 ? (stats.publishedProducts / stats.totalProducts) * 100 : 0}%` }} /></div>
+          </section>
+
+          <section
+            className="admin-catalog-share"
+            aria-labelledby="admin-catalog-share-title"
+          >
+            <div>
+              <p className="eyebrow">Atendimento</p>
+              <h2 id="admin-catalog-share-title">
+                Compartilhe o catálogo com seus clientes
+              </h2>
+              <span>
+                Envie o catálogo público pelo WhatsApp ou copie o link.
+              </span>
+            </div>
+
+            <div className="admin-catalog-share__actions">
+              <button
+                type="button"
+                onClick={() => void copyCatalogUrl()}
+              >
+                Copiar link do catálogo
+              </button>
+
+              <a
+                href="/catalogo"
+                target="_blank"
+                rel="noreferrer"
+              >
+                Abrir catálogo
+              </a>
+
+              <button
+                className="admin-catalog-share__primary"
+                type="button"
+                onClick={() => void shareCatalog()}
+              >
+                Compartilhar catálogo
+              </button>
+            </div>
+
+            <p
+              className={`admin-catalog-share__feedback admin-catalog-share__feedback--${shareFeedback}`}
+              role={shareFeedback === 'error' ? 'alert' : 'status'}
+              aria-live="polite"
+            >
+              {shareFeedback === 'copied'
+                ? 'Link copiado.'
+                : shareFeedback === 'shared'
+                  ? 'Catálogo compartilhado.'
+                  : shareFeedback === 'error'
+                    ? 'Não foi possível compartilhar. Copie o endereço diretamente do catálogo.'
+                    : ''}
+            </p>
+          </section>
+
           <section className="admin-v2-quick-actions">
             <header>
-              <div>
-                <p>Acesso rápido</p>
-                <h2>O que você precisa fazer?</h2>
-              </div>
+              <h2>Acesso rápido</h2>
             </header>
 
             <div className="admin-v2-quick-actions__grid">
               <Link to="/admin/produtos">
+                <b aria-hidden="true">□</b>
                 <strong>Gerenciar produtos</strong>
                 <span>
                   Pesquisar, editar, publicar ou arquivar.
@@ -172,6 +285,7 @@ export function AdminDashboard() {
               </Link>
 
               <Link to="/admin/importacoes">
+                <b aria-hidden="true">↥</b>
                 <strong>Importar catálogo</strong>
                 <span>
                   Adicionar produtos a partir de novos PDFs.
@@ -180,6 +294,7 @@ export function AdminDashboard() {
               </Link>
 
               <Link to="/admin/pedidos">
+                <b aria-hidden="true">⌑</b>
                 <strong>Ver solicitações</strong>
                 <span>
                   Consultar pedidos e histórico de atendimento.

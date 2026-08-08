@@ -1,86 +1,115 @@
-const businessSegments = [
-  'Tabacarias',
-  'Conveniências',
-  'Headshops',
-  'Lojas de narguilé',
-  'Tereré e chimarrão',
-  'Lifestyle',
-]
-
 export function HomeHeroV2() {
   return (
     <section
-      className="compact-hero"
-      aria-labelledby="compact-hero-title"
+      className="commerce-hero"
+      aria-labelledby="commerce-hero-title"
     >
-      <div className="ds-container compact-hero__inner">
-        <div className="compact-hero__content">
-          <p className="ds-kicker">
-            Representação comercial no Norte do Paraná
+      <div className="ds-container commerce-hero__layout">
+        <div className="commerce-hero__content">
+          <p className="commerce-hero__eyebrow">
+            Representação comercial · Norte do Paraná
           </p>
 
-          <h1
-            className="compact-hero__title"
-            id="compact-hero-title"
-          >
-            Mais de 2 mil produtos para sua loja.
+          <h1 id="commerce-hero-title">
+            Produtos para abastecer sua loja.
           </h1>
 
-          <p className="compact-hero__description">
-            Consulte o catálogo, monte sua sacola e envie
-            sua solicitação diretamente pelo WhatsApp.
+          <p className="commerce-hero__description">
+            Consulte mais de 2 mil itens e envie sua
+            solicitação comercial pelo WhatsApp.
           </p>
 
-          <div className="compact-hero__actions">
-            <a
-              className="ds-button ds-button--primary ds-button--large"
-              href="/catalogo"
+          <form
+            className="commerce-hero__search"
+            action="/catalogo"
+            method="get"
+            role="search"
+          >
+            <label
+              className="commerce-hero__search-label"
+              htmlFor="home-product-search"
             >
-              Explorar catálogo
-              <span aria-hidden="true">↗</span>
-            </a>
+              Buscar no catálogo
+            </label>
 
-            <a
-              className="compact-hero__contact"
-              href="/#contato"
-            >
-              Falar com Klayton
-            </a>
-          </div>
+            <div className="commerce-hero__search-control">
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+              >
+                <circle
+                  cx="11"
+                  cy="11"
+                  r="6.5"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                />
+
+                <path
+                  d="m16 16 4 4"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeLinecap="round"
+                  strokeWidth="1.8"
+                />
+              </svg>
+
+              <input
+                id="home-product-search"
+                name="busca"
+                type="search"
+                placeholder="Produto, marca ou referência"
+                autoComplete="off"
+              />
+
+              <button type="submit">
+                Buscar
+              </button>
+            </div>
+          </form>
+
+          <a
+            className="commerce-hero__catalog-link"
+            href="/catalogo"
+          >
+            Ver catálogo completo
+            <span aria-hidden="true">→</span>
+          </a>
         </div>
 
-        <div
-          className="compact-hero__process"
-          aria-label="Como funciona a solicitação"
+        <aside
+          className="commerce-hero__summary"
+          aria-label="Resumo do atendimento"
         >
-          <article>
-            <span aria-hidden="true">01</span>
-            <strong>Encontre</strong>
-            <p>Pesquise por produto, marca ou referência.</p>
-          </article>
+          <div className="commerce-hero__summary-main">
+            <span>Catálogo comercial</span>
 
-          <article>
-            <span aria-hidden="true">02</span>
-            <strong>Selecione</strong>
-            <p>Escolha os itens e informe as quantidades.</p>
-          </article>
+            <strong>2 mil+</strong>
 
-          <article>
-            <span aria-hidden="true">03</span>
-            <strong>Envie</strong>
-            <p>Finalize a solicitação pelo WhatsApp.</p>
-          </article>
-        </div>
-      </div>
+            <p>
+              Produtos organizados para facilitar consultas
+              e reposições.
+            </p>
+          </div>
 
-      <div className="ds-container compact-hero__audience">
-        <span>Atendimento para</span>
+          <dl>
+            <div>
+              <dt>Atendimento</dt>
+              <dd>Norte do Paraná</dd>
+            </div>
 
-        <ul>
-          {businessSegments.map((segment) => (
-            <li key={segment}>{segment}</li>
-          ))}
-        </ul>
+            <div>
+              <dt>Público</dt>
+              <dd>Lojistas</dd>
+            </div>
+
+            <div>
+              <dt>Solicitação</dt>
+              <dd>Catálogo + WhatsApp</dd>
+            </div>
+          </dl>
+        </aside>
       </div>
     </section>
   )

@@ -3,6 +3,7 @@ import {
   type ChangeEvent,
   type FormEvent,
 } from 'react'
+import { Link } from 'react-router'
 import { useCart } from '../context/useCart'
 import {
   formatProductPrice,
@@ -13,6 +14,7 @@ import {
   type PublicOrderCustomer,
   type SubmittedPublicOrder,
 } from '../services/orders'
+import { ProductVisual } from '../components/catalog/ProductVisual'
 
 const initialCustomer: PublicOrderCustomer = {
   name: '',
@@ -186,12 +188,12 @@ export function CartSection() {
                 Abrir WhatsApp novamente
               </a>
 
-              <a
+              <Link
                 className="button button--secondary"
-                href="/catalogo"
+                to="/catalogo"
               >
                 Voltar ao catálogo
-              </a>
+              </Link>
             </div>
           </div>
         </div>
@@ -231,12 +233,12 @@ export function CartSection() {
               </p>
             </div>
 
-            <a
+            <Link
               className="button button--primary"
-              href="/catalogo"
+              to="/catalogo"
             >
               Ver catálogo
-            </a>
+            </Link>
           </div>
         ) : (
           <>
@@ -254,20 +256,13 @@ export function CartSection() {
                       className="cart-item"
                       key={product.id}
                     >
-                      <div
-                        className="cart-item__image"
-                        aria-hidden={!product.imageUrl}
-                      >
-                        {product.imageUrl ? (
-                          <img
-                            src={product.imageUrl}
-                            alt={`Imagem do produto ${product.name}`}
-                          />
-                        ) : (
-                          <span>
-                            Imagem em preparação
-                          </span>
-                        )}
+                      <div className="cart-item__image">
+                        <ProductVisual
+                          product={product}
+                          imageAlt={`Imagem do produto ${product.name}`}
+                          imageWidth={160}
+                          imageHeight={160}
+                        />
                       </div>
 
                       <div className="cart-item__content">

@@ -1,3 +1,4 @@
+@import './v3/index.css';
 /* Base */
 @import './base/reset.css';
 @import './base/typography.css';
@@ -11,7 +12,11 @@
 /* Layouts */
 @import './layouts/catalog.css';
 @import './layouts/admin.css';
+@import './layouts/admin-dashboard.css';
 
 /* Páginas */
 @import './pages/home-page.css';
 @import './pages/catalog-page.css';
+@import './pages/cart-page.css';
+@import './v4/index.css';
+@import './reference-home.css';

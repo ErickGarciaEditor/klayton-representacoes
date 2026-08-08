@@ -3,6 +3,7 @@ import {
   getSaleUnitLabel,
 } from '../../lib/catalog'
 import type { Product } from '../../types/catalog'
+import { ProductVisual } from './ProductVisual'
 
 interface ProductCardProps {
   product: Product
@@ -17,41 +18,30 @@ export function ProductCard({
   const saleUnitLabel = getSaleUnitLabel(product)
 
   return (
-    <article className="catalog-product">
-      <div className="catalog-product__media">
-        {product.imageUrl ? (
-          <img
-            src={product.imageUrl}
-            alt={`Imagem do produto ${product.name}`}
-            loading="lazy"
-            width="480"
-            height="480"
-          />
-        ) : (
-          <div
-            className="catalog-product__placeholder"
-            aria-hidden="true"
-          >
-            <span>Imagem em preparação</span>
-          </div>
-        )}
+    <article className="catalog-product k3-product-card">
+      <div className="catalog-product__media k3-product-card__media">
+        <ProductVisual product={product} imageAlt={product.name} />
 
         {(product.featured || product.isNew) && (
-          <div className="catalog-product__badges">
-            {product.featured && (
-              <span>Destaque</span>
+          <div className="k3-product-card__badges">
+            {product.isNew && (
+              <span className="k3-product-card__badge k3-product-card__badge--new">
+                Novo
+              </span>
             )}
 
-            {product.isNew && (
-              <span>Novidade</span>
+            {product.featured && (
+              <span className="k3-product-card__badge">
+                Destaque
+              </span>
             )}
           </div>
         )}
       </div>
 
-      <div className="catalog-product__body">
-        <div className="catalog-product__identity">
-          <span className="catalog-product__brand">
+      <div className="k3-product-card__body">
+        <div className="k3-product-card__identity">
+          <span className="k3-product-card__brand">
             {product.brand}
           </span>
 
@@ -59,24 +49,24 @@ export function ProductCard({
             {product.name}
           </h3>
 
-          <p className="catalog-product__reference">
+          <span className="k3-product-card__reference">
             {product.sku
               ? `Ref. ${product.sku}`
               : `Venda por ${saleUnitLabel}`}
-          </p>
+          </span>
         </div>
 
-        <div className="catalog-product__purchase">
-          <div className="catalog-product__price-group">
+        <div className="k3-product-card__footer">
+          <div className="k3-product-card__price">
             <strong>{priceLabel}</strong>
 
             {product.priceMode === 'visible' && (
-              <span>por {saleUnitLabel}</span>
+              <span>{saleUnitLabel}</span>
             )}
           </div>
 
           <button
-            className="catalog-product__add"
+            className="k3-product-card__add"
             type="button"
             disabled={!product.available}
             aria-label={
@@ -84,15 +74,41 @@ export function ProductCard({
                 ? `Adicionar ${product.name} à sacola`
                 : `${product.name} está indisponível`
             }
+            title={
+              product.available
+                ? 'Adicionar à sacola'
+                : 'Produto indisponível'
+            }
             onClick={() => onAddToCart?.(product)}
           >
             {product.available ? (
               <>
-                <span aria-hidden="true">+</span>
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    d="M6.5 8.5h11l1 11h-13l1-11Z"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth="1.7"
+                  />
+
+                  <path
+                    d="M9 9V6.75a3 3 0 0 1 6 0V9M12 12v4M10 14h4"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeLinecap="round"
+                    strokeWidth="1.7"
+                  />
+                </svg>
+
                 <span>Adicionar</span>
               </>
             ) : (
-              'Indisponível'
+              <span>Indisponível</span>
             )}
           </button>
         </div>
