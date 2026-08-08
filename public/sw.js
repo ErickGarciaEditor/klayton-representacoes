@@ -1,8 +1,6 @@
-const CACHE_NAME = 'klayton-shell-2026-08-08-4'
+const CACHE_NAME = 'klayton-shell-2026-08-08-5'
 const OFFLINE_DOCUMENT_KEY = '/__klayton-offline-document__'
 const STABLE_ASSETS = [
-  '/manifest.webmanifest',
-  '/manifest-admin.webmanifest',
   '/favicon-public-20260808.svg',
   '/favicon-admin-20260808.svg',
   '/pwa/icon.svg',
@@ -88,6 +86,11 @@ self.addEventListener('fetch', (event) => {
 
   if (request.mode === 'navigate') {
     event.respondWith(networkFirstNavigation(request))
+    return
+  }
+
+  if (url.pathname === '/manifest.webmanifest' || url.pathname === '/manifest-admin.webmanifest') {
+    event.respondWith(fetch(request, { cache: 'no-store' }))
     return
   }
 
