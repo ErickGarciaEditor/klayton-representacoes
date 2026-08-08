@@ -19,7 +19,19 @@ createRoot(document.getElementById('root')!).render(
 )
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  let isReloadingForServiceWorker = false
+
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (isReloadingForServiceWorker) return
+
+    isReloadingForServiceWorker = true
+    window.location.reload()
+  })
+
   window.addEventListener('load', () => {
-    void navigator.serviceWorker.register('/sw.js', { scope: '/' })
+    void navigator.serviceWorker.register('/sw.js', {
+      scope: '/',
+      updateViaCache: 'none',
+    }).then((registration) => registration.update())
   })
 }
