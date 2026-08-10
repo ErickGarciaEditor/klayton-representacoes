@@ -6,6 +6,12 @@ import {
 } from 'react'
 import type { Product } from '../types/catalog'
 import {
+  getProductMinimumQuantity,
+  getProductQuantityStep,
+  isValidProductQuantity,
+  normalizeProductQuantity,
+} from '../lib/productQuantity'
+import {
   CartContext,
   type CartItem,
   type CartContextValue,
@@ -44,7 +50,10 @@ function loadStoredItems(): CartItem[] {
         typeof candidate.quantity === 'number' &&
         candidate.quantity > 0
       )
-    })
+    }).map((item) => ({
+      ...item,
+      quantity: normalizeProductQuantity(item.product, item.quantity),
+    }))
   } catch {
     return []
   }
@@ -73,14 +82,27 @@ export function CartProvider({ children }: CartProviderProps) {
           )
 
           if (existingItem) {
+            const step = getProductQuantityStep(product)
             return currentItems.map((item) =>
               item.product.id === product.id
-                ? { ...item, quantity: item.quantity + 1 }
+                ? {
+                    ...item,
+                    quantity: Math.min(
+                      item.quantity + step,
+                      999 - (999 % step),
+                    ),
+                  }
                 : item,
             )
           }
 
-          return [...currentItems, { product, quantity: 1 }]
+          return [
+            ...currentItems,
+            {
+              product,
+              quantity: getProductMinimumQuantity(product),
+            },
+          ]
         })
       },
       removeItem(productId: string) {
@@ -96,11 +118,12 @@ export function CartProvider({ children }: CartProviderProps) {
             )
           }
 
-          return currentItems.map((item) =>
-            item.product.id === productId
+          return currentItems.map((item) => {
+            if (item.product.id !== productId) return item
+            return isValidProductQuantity(item.product, quantity)
               ? { ...item, quantity }
-              : item,
-          )
+              : item
+          })
         })
       },
       clearCart() {

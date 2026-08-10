@@ -4,6 +4,7 @@ import {
 } from '../../lib/catalog'
 import type { Product } from '../../types/catalog'
 import { ProductVisual } from './ProductVisual'
+import { getProductQuantityStep } from '../../lib/productQuantity'
 
 interface ProductCardProps {
   product: Product
@@ -16,6 +17,7 @@ export function ProductCard({
 }: ProductCardProps) {
   const priceLabel = formatProductPrice(product)
   const saleUnitLabel = getSaleUnitLabel(product)
+  const quantityStep = getProductQuantityStep(product)
 
   return (
     <article className="catalog-product k3-product-card">
@@ -71,7 +73,7 @@ export function ProductCard({
             disabled={!product.available}
             aria-label={
               product.available
-                ? `Adicionar ${product.name} à sacola`
+                ? `Adicionar ${quantityStep} ${quantityStep === 1 ? 'unidade' : 'unidades'} de ${product.name} à sacola`
                 : `${product.name} está indisponível`
             }
             title={

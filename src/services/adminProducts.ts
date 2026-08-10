@@ -136,7 +136,10 @@ export async function getAdminProducts({
   }
 
   const { data, count, error } = await query
-    .order('name', { ascending: true })
+    .order('category(name)', { ascending: true, nullsFirst: false })
+    .order('brand(name)', { ascending: true, nullsFirst: false })
+    .order('name', { ascending: true, nullsFirst: false })
+    .order('sku', { ascending: true, nullsFirst: false })
     .range(from, to)
 
   if (error) {

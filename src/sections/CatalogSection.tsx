@@ -10,12 +10,14 @@ import { ProductGrid } from '../components/catalog/ProductGrid'
 import { useCart } from '../context/useCart'
 import {
   getPublicBrands,
+  getPublicBrandsForCategory,
   getPublicCategories,
   getPublicProducts,
   type PublicBrand,
   type PublicCategory,
 } from '../services/catalog'
 import type { Product, SaleUnit } from '../types/catalog'
+import { isEssenceCategoryName } from '../lib/productQuantity'
 
 const saleUnitOptions: Array<{
   value: 'all' | SaleUnit
@@ -130,6 +132,9 @@ export function CatalogSection({
   const [brands, setBrands] =
     useState<PublicBrand[]>([])
 
+  const [categoryBrands, setCategoryBrands] =
+    useState<PublicBrand[]>([])
+
   const [totalProducts, setTotalProducts] =
     useState(0)
 
@@ -145,6 +150,11 @@ export function CatalogSection({
   const [isFiltersOpen, setIsFiltersOpen] =
     useState(false)
   const filterCloseButtonRef = useRef<HTMLButtonElement>(null)
+
+  const selectedCategoryName = categories.find(
+    (category) => category.id === selectedCategory,
+  )?.name
+  const isEssenceCategorySelected = isEssenceCategoryName(selectedCategoryName)
 
   useEffect(() => {
     let isCurrent = true
@@ -182,6 +192,28 @@ export function CatalogSection({
       isCurrent = false
     }
   }, [])
+
+  useEffect(() => {
+    if (!selectedCategory || !isEssenceCategorySelected) return
+    let isCurrent = true
+
+    void getPublicBrandsForCategory(selectedCategory)
+      .then((loadedBrands) => {
+        if (isCurrent) setCategoryBrands(loadedBrands)
+      })
+      .catch((error) => {
+        if (!isCurrent) return
+        setErrorMessage(
+          error instanceof Error
+            ? error.message
+            : 'Não foi possível carregar as marcas de essências.',
+        )
+      })
+
+    return () => {
+      isCurrent = false
+    }
+  }, [isEssenceCategorySelected, selectedCategory])
 
   useEffect(() => {
     const frameId = window.requestAnimationFrame(() => {
@@ -329,11 +361,6 @@ export function CatalogSection({
     selectedBrand,
     selectedSaleUnit !== 'all' ? selectedSaleUnit : '',
   ].filter(Boolean).length
-
-  const selectedCategoryName =
-    categories.find(
-      (category) => category.id === selectedCategory,
-    )?.name
 
   const selectedBrandName =
     brands.find(
@@ -640,6 +667,34 @@ export function CatalogSection({
                 <span aria-hidden="true">×</span>
               </button>
             )}
+          </div>
+        )}
+
+        {isEssenceCategorySelected && categoryBrands.length > 0 && (
+          <div className="k3-essence-brand-filters" aria-label="Filtrar essências por marca">
+            <span>Marcas de essências</span>
+            <div>
+              <button
+                type="button"
+                className={!selectedBrand ? 'is-active' : undefined}
+                aria-pressed={!selectedBrand}
+                onClick={() => updateFilter('marca', '')}
+              >
+                Todas
+              </button>
+
+              {categoryBrands.map((brand) => (
+                <button
+                  type="button"
+                  key={brand.id}
+                  className={selectedBrand === brand.id ? 'is-active' : undefined}
+                  aria-pressed={selectedBrand === brand.id}
+                  onClick={() => updateFilter('marca', brand.id)}
+                >
+                  {brand.name}
+                </button>
+              ))}
+            </div>
           </div>
         )}
 
