@@ -4,6 +4,13 @@ import {
   getSaleUnitLabel,
 } from '../lib/catalog'
 import { supabase } from '../lib/supabase'
+import {
+  getEssencePackMissingQuantity,
+  getEssenceTotalQuantity,
+  getProductMinimumQuantity,
+  isEssenceProduct,
+  isValidProductQuantity,
+} from '../lib/productQuantity'
 
 export const KLAYTON_WHATSAPP_NUMBER = '554396866714'
 
@@ -89,8 +96,16 @@ function validateItems(items: CartItem[]): void {
   }
 
   for (const item of items) {
-    const minimumQuantity =
-      item.product.minimumQuantity ?? 1
+    const minimumQuantity = getProductMinimumQuantity(item.product)
+
+    if (
+      isEssenceProduct(item.product) &&
+      !isValidProductQuantity(item.product, item.quantity)
+    ) {
+      throw new Error(
+        'Essências são vendidas em múltiplos de 5 unidades.',
+      )
+    }
 
     if (
       !Number.isInteger(item.quantity) ||
@@ -102,6 +117,16 @@ function validateItems(items: CartItem[]): void {
           `${minimumQuantity} e 999.`,
       )
     }
+  }
+
+  const essenceTotal = getEssenceTotalQuantity(items)
+  const missingQuantity = getEssencePackMissingQuantity(essenceTotal)
+
+  if (missingQuantity > 0) {
+    throw new Error(
+      `Adicione mais ${missingQuantity} essências para completar ` +
+        'o próximo pack de 10 unidades.',
+    )
   }
 }
 

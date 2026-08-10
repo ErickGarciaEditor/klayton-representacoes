@@ -1,5 +1,6 @@
 import { supabase } from '../lib/supabase'
 import type { Product, SaleUnit } from '../types/catalog'
+import { applyProductOrdering } from '../lib/productOrdering'
 
 const PRODUCT_IMAGES_BUCKET = 'product-images'
 
@@ -17,6 +18,19 @@ export interface PublicBrand {
 
 interface RelatedName {
   name: string
+}
+
+interface RelatedCategory extends RelatedName {
+  slug: string
+}
+
+interface RelatedBrand {
+  id: string
+  name: string
+}
+
+interface ProductBrandDatabaseRow {
+  brand: RelatedBrand | RelatedBrand[] | null
 }
 
 interface ProductImageRelation {
@@ -42,7 +56,7 @@ interface ProductDatabaseRow {
   featured: boolean
   is_new: boolean
   brand: RelatedName | RelatedName[] | null
-  category: RelatedName | RelatedName[] | null
+  category: RelatedCategory | RelatedCategory[] | null
   images:
     | ProductImageRelation[]
     | ProductImageRelation
@@ -68,6 +82,7 @@ export interface PublicProductsResult {
 
 let publicCategoriesRequest: Promise<PublicCategory[]> | null = null
 let publicBrandsRequest: Promise<PublicBrand[]> | null = null
+const publicCategoryBrandsRequests = new Map<string, Promise<PublicBrand[]>>()
 
 function getRelatedName(
   relation: RelatedName | RelatedName[] | null,
@@ -81,6 +96,15 @@ function getRelatedName(
   }
 
   return relation.name
+}
+
+function getRelatedCategorySlug(
+  relation: RelatedCategory | RelatedCategory[] | null,
+): string | undefined {
+  if (!relation) return undefined
+  return Array.isArray(relation)
+    ? relation[0]?.slug
+    : relation.slug
 }
 
 function getProductImageUrl(
@@ -124,6 +148,7 @@ function mapProduct(row: ProductDatabaseRow): Product {
     variant: row.variant ?? undefined,
     brand: getRelatedName(row.brand),
     category: getRelatedName(row.category),
+    categorySlug: getRelatedCategorySlug(row.category),
     shortDescription: row.short_description ?? undefined,
     saleUnit: row.sale_unit,
     customSaleUnit: row.custom_sale_unit ?? undefined,
@@ -200,6 +225,54 @@ export function getPublicBrands(): Promise<PublicBrand[]> {
   return publicBrandsRequest
 }
 
+async function loadPublicBrandsForCategory(categoryId: string): Promise<PublicBrand[]> {
+  const rows: ProductBrandDatabaseRow[] = []
+
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await supabase
+      .from('products')
+      .select('brand:brands(id, name)')
+      .eq('category_id', categoryId)
+      .eq('published', true)
+      .eq('available', true)
+      .is('archived_at', null)
+      .range(from, from + 999)
+
+    if (error) {
+      throw new Error(
+        `Não foi possível carregar as marcas da categoria: ${error.message}`,
+      )
+    }
+
+    rows.push(...((data ?? []) as ProductBrandDatabaseRow[]))
+    if (!data || data.length < 1000) break
+  }
+
+  const uniqueBrands = new Map<string, PublicBrand>()
+  for (const row of rows) {
+    const relatedBrand = Array.isArray(row.brand) ? row.brand[0] : row.brand
+    if (relatedBrand?.id && relatedBrand.name) {
+      uniqueBrands.set(relatedBrand.id, relatedBrand)
+    }
+  }
+
+  return [...uniqueBrands.values()].sort((first, second) =>
+    first.name.localeCompare(second.name, 'pt-BR'),
+  )
+}
+
+export function getPublicBrandsForCategory(categoryId: string): Promise<PublicBrand[]> {
+  const currentRequest = publicCategoryBrandsRequests.get(categoryId)
+  if (currentRequest) return currentRequest
+
+  const request = loadPublicBrandsForCategory(categoryId).catch((error) => {
+    publicCategoryBrandsRequests.delete(categoryId)
+    throw error
+  })
+  publicCategoryBrandsRequests.set(categoryId, request)
+  return request
+}
+
 async function getBrandIdsMatchingSearch(
   search: string,
 ): Promise<string[]> {
@@ -265,7 +338,7 @@ export async function getPublicProducts({
         featured,
         is_new,
         brand:brands(name),
-        category:categories(name),
+        category:categories(name, slug),
         images:product_images(
           storage_path,
           sort_order
@@ -308,7 +381,10 @@ export async function getPublicProducts({
   }
 
   const { data, count, error } = await query
-    .order('name', { ascending: true })
+    .order('category(name)', { ascending: true, nullsFirst: false })
+    .order('brand(name)', { ascending: true, nullsFirst: false })
+    .order('name', { ascending: true, nullsFirst: false })
+    .order('sku', { ascending: true, nullsFirst: false })
     .range(from, to)
 
   if (error) {
@@ -361,7 +437,7 @@ export async function getFeaturedPublicProducts(
     featured,
     is_new,
     brand:brands(name),
-    category:categories(name),
+    category:categories(name, slug),
     images:product_images(
       storage_path,
       sort_order
@@ -375,7 +451,10 @@ export async function getFeaturedPublicProducts(
     .eq('available', true)
     .eq('featured', true)
     .is('archived_at', null)
-    .order('name', { ascending: true })
+    .order('category(name)', { ascending: true, nullsFirst: false })
+    .order('brand(name)', { ascending: true, nullsFirst: false })
+    .order('name', { ascending: true, nullsFirst: false })
+    .order('sku', { ascending: true, nullsFirst: false })
     .limit(safeLimit)
 
   if (error) {
@@ -399,7 +478,10 @@ export async function getFeaturedPublicProducts(
       .eq('published', true)
       .eq('available', true)
       .is('archived_at', null)
-      .order('name', { ascending: true })
+      .order('category(name)', { ascending: true, nullsFirst: false })
+      .order('brand(name)', { ascending: true, nullsFirst: false })
+      .order('name', { ascending: true, nullsFirst: false })
+      .order('sku', { ascending: true, nullsFirst: false })
       .limit(safeLimit)
 
   if (fallbackError) {
@@ -418,8 +500,8 @@ export async function getFeaturedPublicProducts(
     .map(mapProduct)
     .filter((product) => !productIds.has(product.id))
 
-  return [...featuredProducts, ...fallbackProducts].slice(
-    0,
-    safeLimit,
-  )
+  return applyProductOrdering([
+    ...featuredProducts,
+    ...fallbackProducts,
+  ]).slice(0, safeLimit)
 }

@@ -15,6 +15,14 @@ import {
   type SubmittedPublicOrder,
 } from '../services/orders'
 import { ProductVisual } from '../components/catalog/ProductVisual'
+import {
+  getEssencePackMissingQuantity,
+  getEssenceTotalQuantity,
+  getProductMinimumQuantity,
+  getProductQuantityStep,
+  isEssenceProduct,
+  isValidProductQuantity,
+} from '../lib/productQuantity'
 
 const initialCustomer: PublicOrderCustomer = {
   name: '',
@@ -71,6 +79,11 @@ export function CartSection() {
   const [submittedOrder, setSubmittedOrder] =
     useState<SubmittedPublicOrder | null>(null)
 
+  const essenceTotal = getEssenceTotalQuantity(items)
+  const missingEssenceQuantity =
+    getEssencePackMissingQuantity(essenceTotal)
+  const hasIncompleteEssencePack = missingEssenceQuantity > 0
+
   function updateCustomerField(
     field: keyof PublicOrderCustomer,
   ) {
@@ -105,7 +118,11 @@ export function CartSection() {
   ) {
     event.preventDefault()
 
-    if (isSubmitting || items.length === 0) {
+    if (
+      isSubmitting ||
+      items.length === 0 ||
+      hasIncompleteEssencePack
+    ) {
       return
     }
 
@@ -248,8 +265,9 @@ export function CartSection() {
                   const saleUnitLabel =
                     getSaleUnitLabel(product)
 
-                  const minimumQuantity =
-                    product.minimumQuantity ?? 1
+                  const minimumQuantity = getProductMinimumQuantity(product)
+                  const quantityStep = getProductQuantityStep(product)
+                  const isEssence = isEssenceProduct(product)
 
                   return (
                     <article
@@ -306,19 +324,18 @@ export function CartSection() {
                         >
                           <button
                             type="button"
-                            aria-label={`Diminuir quantidade de ${product.name}`}
+                            aria-label={`Remover ${quantityStep} ${quantityStep === 1 ? 'unidade' : 'unidades'} de ${product.name}`}
                             disabled={
-                              quantity <= minimumQuantity
+                              !isEssence && quantity <= minimumQuantity
                             }
-                            onClick={() =>
-                              updateQuantity(
-                                product.id,
-                                Math.max(
-                                  quantity - 1,
-                                  minimumQuantity,
-                                ),
-                              )
-                            }
+                            onClick={() => {
+                              const nextQuantity = quantity - quantityStep
+                              if (nextQuantity < minimumQuantity) {
+                                removeItem(product.id)
+                                return
+                              }
+                              updateQuantity(product.id, nextQuantity)
+                            }}
                           >
                             −
                           </button>
@@ -326,6 +343,7 @@ export function CartSection() {
                           <input
                             type="number"
                             min={minimumQuantity}
+                            step={quantityStep}
                             max="999"
                             value={quantity}
                             aria-label={`Quantidade de ${product.name}`}
@@ -335,9 +353,7 @@ export function CartSection() {
                               )
 
                               if (
-                                Number.isInteger(nextQuantity) &&
-                                nextQuantity >=
-                                  minimumQuantity &&
+                                isValidProductQuantity(product, nextQuantity) &&
                                 nextQuantity <= 999
                               ) {
                                 updateQuantity(
@@ -350,14 +366,14 @@ export function CartSection() {
 
                           <button
                             type="button"
-                            aria-label={`Aumentar quantidade de ${product.name}`}
-                            disabled={quantity >= 999}
+                            aria-label={`Adicionar ${quantityStep} ${quantityStep === 1 ? 'unidade' : 'unidades'} de ${product.name}`}
+                            disabled={quantity > 999 - quantityStep}
                             onClick={() =>
                               updateQuantity(
                                 product.id,
                                 Math.min(
-                                  quantity + 1,
-                                  999,
+                                  quantity + quantityStep,
+                                  999 - (999 % quantityStep),
                                 ),
                               )
                             }
@@ -403,7 +419,34 @@ export function CartSection() {
                     <dt>Quantidade total</dt>
                     <dd>{totalItems}</dd>
                   </div>
+
+                  {essenceTotal > 0 && (
+                    <div>
+                      <dt>Total de essências</dt>
+                      <dd>{essenceTotal}</dd>
+                    </div>
+                  )}
                 </dl>
+
+                {essenceTotal > 0 && (
+                  <div
+                    className={
+                      hasIncompleteEssencePack
+                        ? 'cart-summary__pack-note cart-summary__pack-note--invalid'
+                        : 'cart-summary__pack-note'
+                    }
+                    role={hasIncompleteEssencePack ? 'alert' : undefined}
+                  >
+                    <strong>
+                      Essências são vendidas em packs de 10 unidades.
+                    </strong>
+                    <span>
+                      {hasIncompleteEssencePack
+                        ? `Adicione mais ${missingEssenceQuantity} essências para completar o próximo pack de 10 unidades.`
+                        : 'Pack completo. Você pode combinar sabores e marcas em blocos de 5.'}
+                    </span>
+                  </div>
+                )}
 
                 <p className="cart-summary__note">
                   Os valores podem aparecer como preço sob consulta.
@@ -414,6 +457,7 @@ export function CartSection() {
                   className="button button--primary cart-summary__button"
                   type="button"
                   onClick={scrollToForm}
+                  disabled={hasIncompleteEssencePack}
                 >
                   Continuar solicitação
                 </button>
@@ -569,7 +613,7 @@ export function CartSection() {
                 <button
                   className="button button--primary"
                   type="submit"
-                  disabled={isSubmitting}
+                  disabled={isSubmitting || hasIncompleteEssencePack}
                 >
                   {isSubmitting
                     ? 'Registrando solicitação…'

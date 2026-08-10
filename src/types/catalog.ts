@@ -17,6 +17,7 @@ export interface Product {
   variant?: string
   brand: string
   category: string
+  categorySlug?: string
   shortDescription?: string
   imageUrl?: string
   saleUnit: SaleUnit
