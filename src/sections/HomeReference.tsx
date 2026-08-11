@@ -19,6 +19,10 @@ import {
   type SiteBanner,
 } from '../services/siteEditor'
 import { SitePromoBanner } from '../components/site/SitePromoBanner'
+import {
+  KLAYTON_COMMERCIAL_EMAIL,
+  KLAYTON_COMMERCIAL_EMAIL_URL,
+} from '../config/company'
 
 type LoadingState = 'loading' | 'success' | 'error'
 
@@ -159,7 +163,7 @@ export function HomeReference({ configOverride, bannersOverride }: HomeReference
             <div className="storefront-brand-track">{brands.slice(0, section.limit ?? 6).map((brand) => <Link key={brand.id} to={`/catalogo?marca=${encodeURIComponent(brand.id)}`}>{brand.name}</Link>)}</div>
           </section>
           if (section.type === 'contact') return <section className={`storefront-contact storefront-contact--${section.variant ?? 'compact'}`} id="atendimento" key={section.id}>
-            <div><span aria-hidden="true">○</span><p><strong>{section.title || 'Precisa de ajuda com seu pedido?'}</strong>{section.subtitle || 'Fale diretamente com Klayton pelo WhatsApp.'}</p></div>
+            <div><span aria-hidden="true">○</span><p><strong>{section.title || 'Precisa de ajuda com seu pedido?'}</strong>{section.subtitle || 'Fale diretamente com Klayton pelo WhatsApp.'}<a className="storefront-contact__email" href={KLAYTON_COMMERCIAL_EMAIL_URL}>{KLAYTON_COMMERCIAL_EMAIL}</a></p></div>
             <a className="storefront-button storefront-button--accent" href={`https://wa.me/${KLAYTON_WHATSAPP_NUMBER}`} target="_blank" rel="noreferrer">Falar com Klayton <span aria-hidden="true">→</span></a>
           </section>
           return null

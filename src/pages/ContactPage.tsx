@@ -2,6 +2,10 @@ import { Seo } from '../components/Seo'
 import { SiteFooter } from '../components/layout/SiteFooter'
 import { SiteHeader } from '../components/layout/SiteHeader'
 import { KLAYTON_WHATSAPP_NUMBER } from '../services/orders'
+import {
+  KLAYTON_COMMERCIAL_EMAIL,
+  KLAYTON_COMMERCIAL_EMAIL_URL,
+} from '../config/company'
 
 const whatsappMessage = encodeURIComponent(
   'Olá, Klayton! Gostaria de atendimento sobre o catálogo.',
@@ -32,6 +36,12 @@ export function ContactPage() {
           >
             Falar com Klayton <span aria-hidden="true">→</span>
           </a>
+          <p className="contact-page__email">
+            Para contatos formais, envie um e-mail para{' '}
+            <a href={KLAYTON_COMMERCIAL_EMAIL_URL}>
+              {KLAYTON_COMMERCIAL_EMAIL}
+            </a>
+          </p>
         </section>
       </main>
 
